@@ -9,7 +9,7 @@ import {
   type SpeakerActionState,
 } from '@/tickets-portal/actions/public-speakers';
 import type { EventOption } from '@/tickets-portal/components/ui/EventFilter';
-import type { PublicSpeaker } from '@/tickets-portal/types/public-speakers';
+import { SPEAKER_SHORT_BIO_MAX, SPEAKER_TOPIC_MAX, type PublicSpeaker } from '@/tickets-portal/types/public-speakers';
 
 const inputClass = 'w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 disabled:bg-stone-50';
 const labelClass = 'mb-1.5 block text-sm font-medium text-stone-800';
@@ -91,6 +91,8 @@ export function PublicSpeakerForm({
   const [order, setOrder] = useState(String(speaker?.order ?? 0));
   const [isActive, setIsActive] = useState(speaker?.isActive ?? true);
   const [bio, setBio] = useState(speaker?.bio ?? '');
+  const [topic, setTopic] = useState(speaker?.topic ?? '');
+  const [shortBio, setShortBio] = useState(speaker?.shortBio ?? '');
   const [linkedinUrl, setLinkedinUrl] = useState(speaker?.linkedinUrl ?? '');
   const [twitterUrl, setTwitterUrl] = useState(speaker?.twitterUrl ?? '');
   const eventInOptions = events?.some((event) => event.slug === currentEvent);
@@ -125,9 +127,19 @@ export function PublicSpeakerForm({
               <PhotoField initialUrl={speaker?.avatarUrl ?? ''} onUploadingChange={setUploading} />
             </div>
             <div className="sm:col-span-2">
+              <label htmlFor="speaker-topic" className={labelClass}>Topic</label>
+              <input id="speaker-topic" name="topic" maxLength={SPEAKER_TOPIC_MAX} value={topic} onChange={(event) => setTopic(event.target.value)} className={inputClass} placeholder="Talk or panel topic" />
+              <p className={hintClass}>Shown on the speaker card. Up to {SPEAKER_TOPIC_MAX} characters.</p>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="speaker-short-bio" className={labelClass}>One-sentence bio</label>
+              <input id="speaker-short-bio" name="shortBio" maxLength={SPEAKER_SHORT_BIO_MAX} value={shortBio} onChange={(event) => setShortBio(event.target.value)} className={inputClass} placeholder="One line about this speaker" />
+              <p className={hintClass}>Shown on the speaker card. Up to {SPEAKER_SHORT_BIO_MAX} characters.</p>
+            </div>
+            <div className="sm:col-span-2">
               <label htmlFor="speaker-bio" className={labelClass}>Biography</label>
               <textarea id="speaker-bio" name="bio" value={bio} onChange={(event) => setBio(event.target.value)} rows={5} className={`${inputClass} resize-y`} placeholder="A short introduction to this speaker" />
-              <p className={hintClass}>Saved with the speaker record. The current site cards show name, role and company.</p>
+              <p className={hintClass}>Opens in the speaker details pop-up on the site.</p>
             </div>
           </div>
         </section>
@@ -194,6 +206,8 @@ export function PublicSpeakerForm({
           <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Card preview</p>
           <p className="mt-3 text-lg font-semibold text-stone-900">{name || 'Speaker name'}</p>
           <p className="mt-1 text-sm text-stone-600">{[title, company].filter(Boolean).join(', ') || 'Role and organisation'}</p>
+          {topic.trim() ? <p className="mt-2 text-sm font-medium text-stone-800">{topic}</p> : null}
+          {shortBio.trim() ? <p className="mt-1 text-sm text-stone-500">{shortBio}</p> : null}
         </div>
       </aside>
     </form>

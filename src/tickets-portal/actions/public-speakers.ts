@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { ticketsApiPost, ticketsApiPut } from '@/tickets-portal/lib/tickets-api.server';
-import type { PublicSpeaker } from '@/tickets-portal/types/public-speakers';
+import { SPEAKER_SHORT_BIO_MAX, SPEAKER_TOPIC_MAX, type PublicSpeaker } from '@/tickets-portal/types/public-speakers';
 
 const LIST_PATH = '/tickets-command/speakers/public';
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
@@ -25,6 +25,10 @@ function readSpeaker(form: FormData) {
   if (!name || name.length > 160) throw new Error('Enter a name of up to 160 characters.');
   if (!EVENT_SLUG.test(eventSlug)) throw new Error('Select a valid event.');
   if (!Number.isSafeInteger(order) || order < 0) throw new Error('Display order must be a whole number of zero or greater.');
+  const topic = text('topic');
+  const shortBio = text('shortBio');
+  if (topic.length > SPEAKER_TOPIC_MAX) throw new Error(`Topic must be ${SPEAKER_TOPIC_MAX} characters or fewer.`);
+  if (shortBio.length > SPEAKER_SHORT_BIO_MAX) throw new Error(`One-sentence bio must be ${SPEAKER_SHORT_BIO_MAX} characters or fewer.`);
 
   const urls = ['avatarUrl', 'twitterUrl', 'linkedinUrl'] as const;
   for (const key of urls) {
@@ -45,6 +49,8 @@ function readSpeaker(form: FormData) {
     title: text('title'),
     company: text('company'),
     bio: text('bio'),
+    topic,
+    shortBio,
     avatarUrl: text('avatarUrl'),
     twitterUrl: text('twitterUrl'),
     linkedinUrl: text('linkedinUrl'),

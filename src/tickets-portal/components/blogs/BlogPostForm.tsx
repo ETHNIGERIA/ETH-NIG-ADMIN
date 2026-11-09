@@ -38,7 +38,12 @@ function slugify(text: string): string {
     .replace(/-+$/, '');
 }
 
+// The first three feed the LBW homepage "Latest from Lagos Blockchain Week"
+// section (NEWS_CATEGORIES in lbw-frontend-2026 LatestUpdates.tsx).
 const CATEGORIES = [
+  'Event announcements',
+  'Builder opportunities',
+  'Ecosystem stories',
   'Announcements',
   'Ecosystem',
   'Hackathon',
