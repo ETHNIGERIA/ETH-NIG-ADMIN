@@ -28,6 +28,10 @@ import type { ProgramAdmission } from '@/tickets-portal/types/admin-program-admi
 import type { AdminSideEvent } from '@/tickets-portal/types/admin-side-events';
 import type { PublicSpeakerPage } from '@/tickets-portal/types/public-speakers';
 import type { AdminPaymentDetail } from '@/tickets-portal/types/admin-payments';
+import { TickerManager } from '@/tickets-portal/components/ticker/TickerManager';
+import { SCHEDULE_PAGE_SIZE, SCHEDULE_PHASE_OPTIONS, SCHEDULE_TYPE_OPTIONS, TICKER_PAGE_SIZE } from '@/tickets-portal/lib/schedule-options';
+import { formatInZone } from '@/tickets-portal/lib/zoned-time';
+import type { ContentPage, ScheduleItem, TickerItem } from '@/tickets-portal/types/admin-site-content';
 
 type ActiveSponsor = { _id: string; name: string; logo?: string; website?: string; description?: string; tier?: string; order?: number; eventSlug?: string };
 
@@ -51,10 +55,10 @@ async function loadTiers(eventId: string) {
 
 export default async function EventConsoleSection({ params, searchParams }: {
   params: Promise<{ eventId: string; section: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; created?: string; updated?: string; deleted?: string; stale?: string }>;
 }) {
   const { eventId, section } = await params;
-  const { page: rawPage } = await searchParams;
+  const { page: rawPage, created, updated, deleted, stale } = await searchParams;
   const parsed = Number.parseInt(rawPage ?? '', 10);
   const page = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   const event = await loadConsoleEvent(eventId);
@@ -182,6 +186,38 @@ export default async function EventConsoleSection({ params, searchParams }: {
         </DataTable>
       </div>;
     } catch (error) { unstable_rethrow(error); return <ErrorCard error={error} label="sponsors" />; }
+  }
+
+  if (section === 'ticker') {
+    try {
+      const data = await ticketsApiGet<ContentPage<TickerItem>>(`/admin/ticker${toQuery({ event: event.slug, page, limit: TICKER_PAGE_SIZE })}`);
+      redirectIfPastLastPage(sectionPath, page, TICKER_PAGE_SIZE, data.total);
+      return <div className="space-y-6">
+        <SectionHeader eyebrow="Program" title="Homepage ticker" description="The scrolling highlights under the homepage hero. Changes appear on the public site immediately." />
+        <p className="text-sm text-stone-500">{data.total} {data.total === 1 ? 'entry' : 'entries'}</p>
+        <TickerManager eventId={eventId} items={data.items} />
+        <Pagination basePath={sectionPath} page={page} limit={TICKER_PAGE_SIZE} total={data.total} />
+      </div>;
+    } catch (error) { unstable_rethrow(error); return <ErrorCard error={error} label="ticker entries" />; }
+  }
+
+  if (section === 'schedule') {
+    try {
+      const data = await ticketsApiGet<ContentPage<ScheduleItem>>(`/admin/schedule${toQuery({ event: event.slug, page, limit: SCHEDULE_PAGE_SIZE })}`);
+      redirectIfPastLastPage(sectionPath, page, SCHEDULE_PAGE_SIZE, data.total);
+      const phaseLabel = (value: string) => SCHEDULE_PHASE_OPTIONS.find((o) => o.value === value)?.label ?? value;
+      const typeLabel = (value: string) => SCHEDULE_TYPE_OPTIONS.find((o) => o.value === value)?.label ?? value;
+      const notice = created ? 'Item added.' : updated ? 'Item updated.' : deleted ? 'Item deleted.' : '';
+      return <div className="space-y-6">
+        <SectionHeader eyebrow="Program" title="Schedule" description={`Agenda shown on the public schedule page. Times are in ${event.timezone || 'Africa/Lagos'}. Changes appear immediately.`} action={<Link href={`${sectionPath}/new`} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"><Plus className="h-4 w-4" /> Add item</Link>} />
+        {notice ? <p role="status" className="text-sm font-medium text-emerald-700">{notice}{stale ? ' The public site could not be refreshed instantly and will update within the hour.' : ''}</p> : null}
+        <p className="text-sm text-stone-500">{data.total} {data.total === 1 ? 'item' : 'items'}</p>
+        <DataTable head={<><th className={th}>Starts</th><th className={th}>Item</th><th className={th}>Phase</th><th className={th}>Type</th><th className={th}>Order</th><th className={th}></th></>}>
+          {data.items.length === 0 ? <tr><td colSpan={6} className={`${td} py-14 text-center text-stone-500`}>No items yet. The public site shows its built-in agenda until you add some.</td></tr> : data.items.map((item) => <tr key={item._id} className="hover:bg-stone-50/70"><td className={`${td} whitespace-nowrap`}>{item.when || formatInZone(item.startsAt, event.timezone || 'Africa/Lagos')}</td><td className={td}><p className="font-semibold text-stone-900">{item.title}</p>{item.description ? <p className="line-clamp-1 max-w-sm text-xs text-stone-500">{item.description}</p> : null}</td><td className={td}>{phaseLabel(item.phase)}</td><td className={td}>{typeLabel(item.type)}</td><td className={`${td} tabular-nums`}>{item.order}</td><td className={`${td} text-right`}><Link href={`${sectionPath}/${item._id}`} className="font-semibold text-blue-700 hover:underline">Edit</Link></td></tr>)}
+        </DataTable>
+        <Pagination basePath={sectionPath} page={page} limit={SCHEDULE_PAGE_SIZE} total={data.total} />
+      </div>;
+    } catch (error) { unstable_rethrow(error); return <ErrorCard error={error} label="schedule" />; }
   }
 
   if (section === 'applications') {

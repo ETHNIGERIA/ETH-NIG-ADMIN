@@ -15,7 +15,14 @@ import type { AdminPaymentDetail } from '@/tickets-portal/types/admin-payments';
 import type { AdminSideEvent } from '@/tickets-portal/types/admin-side-events';
 import type { PublicSpeaker } from '@/tickets-portal/types/public-speakers';
 import type { CollabApplicationPage, SpeakerApplication, SponsorApplication } from '@/tickets-portal/types/admin-collab-applications';
+import type { AdminPartnerApplication } from '@/tickets-portal/types/admin-partners';
+import { APPLICATION_KINDS, isApplicationKind } from '@/tickets-portal/lib/application-kinds';
 import { Pagination } from '@/tickets-portal/components/ui/Pagination';
+import { toQuery } from '@/tickets-portal/lib/list-params';
+import { ScheduleItemForm } from '@/tickets-portal/components/schedule/ScheduleItemForm';
+import { DeleteScheduleItemButton } from '@/tickets-portal/components/schedule/DeleteScheduleItemButton';
+import { isoToZonedWallTime } from '@/tickets-portal/lib/zoned-time';
+import type { ScheduleItem } from '@/tickets-portal/types/admin-site-content';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,28 +39,54 @@ function money(amount: number, currency: string) {
 
 export default async function EventConsoleItem({ params, searchParams }: {
   params: Promise<{ eventId: string; section: string; itemId: string }>;
-  searchParams: Promise<{ view?: string; page?: string; status?: string }>;
+  searchParams: Promise<{ view?: string; page?: string; status?: string; scope?: string }>;
 }) {
   const { eventId, section, itemId } = await params;
-  const { view, page: rawPage, status } = await searchParams;
+  const { view, page: rawPage, status, scope } = await searchParams;
   const event = await loadConsoleEvent(eventId);
   if (section === 'applications') {
-    if (itemId !== 'speakers' && itemId !== 'sponsors') notFound();
+    if (!isApplicationKind(itemId)) notFound();
     const page = Math.max(1, Number.parseInt(rawPage || '1', 10) || 1);
     const validStatus = ['pending', 'contacted', 'approved', 'rejected'].includes(status || '') ? status : undefined;
-    const api = itemId === 'speakers' ? 'speaker-applications' : 'sponsor-applications';
-    const query = new URLSearchParams({ event: event.slug, page: String(page), limit: '20' });
+    const { api, listTitle } = APPLICATION_KINDS[itemId];
+    const untagged = itemId === 'partners' && scope === 'untagged';
+    const query = new URLSearchParams({ page: String(page), limit: '20' });
+    if (untagged) query.set('untagged', 'true');
+    else query.set('event', event.slug);
     if (validStatus) query.set('status', validStatus);
-    const result = await ticketsApiGet<CollabApplicationPage<SpeakerApplication | SponsorApplication>>(`/admin/${api}?${query}`);
+    const result = await ticketsApiGet<CollabApplicationPage<SpeakerApplication | SponsorApplication | AdminPartnerApplication>>(`/admin/${api}?${query}`);
     const listPath = eventConsoleHref(eventId, `applications/${itemId}`);
-    const items = result.items.filter((application) => application.eventSlug === event.slug);
+    // Partner results are matched exactly by the API; speakers and sponsors still include untagged rows.
+    const items = itemId === 'partners' ? result.items : result.items.filter((application) => application.eventSlug === event.slug);
+    const scopeValue = untagged ? 'untagged' : undefined;
     return <div className="space-y-6">
       <Link href={eventConsoleHref(eventId, 'applications')} className="text-sm font-semibold text-blue-700 hover:underline">← Applications</Link>
-      <SectionHeader eyebrow="People / Applications" title={itemId === 'speakers' ? 'Speaker applications' : 'Sponsor applications'} description={`Review submissions for ${event.name}.`} />
-      <div className="flex flex-wrap gap-2">{['all', 'pending', 'contacted', 'approved', 'rejected'].map((option) => <Link key={option} href={`${listPath}${option === 'all' ? '' : `?status=${option}`}`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${(!validStatus && option === 'all') || validStatus === option ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}>{option}</Link>)}</div>
+      <SectionHeader eyebrow="People / Applications" title={listTitle} description={untagged ? 'Partner applications submitted without an event. Open one to review it.' : `Review submissions for ${event.name}.`} />
+      {itemId === 'partners' ? <div className="flex gap-2">{[{ key: 'event', label: 'This event' }, { key: 'untagged', label: 'Untagged only' }].map((tab) => <Link key={tab.key} href={tab.key === 'untagged' ? `${listPath}${toQuery({ scope: 'untagged' })}` : listPath} aria-current={(tab.key === 'untagged') === untagged ? 'page' : undefined} className={`rounded-sm border px-3 py-2 text-xs font-bold ${(tab.key === 'untagged') === untagged ? 'border-blue-300 bg-blue-100 text-blue-800' : 'border-transparent text-slate-600 hover:border-slate-200 hover:bg-white'}`}>{tab.label}</Link>)}</div> : null}
+      <div className="flex flex-wrap gap-2">{['all', 'pending', 'contacted', 'approved', 'rejected'].map((option) => <Link key={option} href={`${listPath}${toQuery({ scope: scopeValue, status: option === 'all' ? undefined : option })}`} className={`rounded-full border px-3 py-1.5 text-xs font-semibold capitalize ${(!validStatus && option === 'all') || validStatus === option ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}>{option}</Link>)}</div>
       <p className="text-sm text-slate-500">{result.total} {result.total === 1 ? 'application' : 'applications'}</p>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Applicant</th><th className="px-4 py-3">Role / interest</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Submitted</th><th className="px-4 py-3"></th></tr></thead><tbody className="divide-y divide-slate-100">{items.length === 0 ? <tr><td colSpan={5} className="px-4 py-14 text-center text-slate-500">No applications in this view.</td></tr> : items.map((application) => <tr key={application._id} className="hover:bg-blue-50/30"><td className="px-4 py-4"><p className="font-semibold text-slate-900">{itemId === 'sponsors' ? (application as SponsorApplication).companyName : application.fullName}</p><p className="text-xs text-slate-500">{application.email}</p></td><td className="px-4 py-4 text-slate-600">{itemId === 'sponsors' ? (application as SponsorApplication).sponsorType || '—' : (application as SpeakerApplication).topicTitle || '—'}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">{application.status}</span></td><td className="px-4 py-4 text-slate-500">{formatEventDate(application.createdAt, event.timezone)}</td><td className="px-4 py-4 text-right"><Link href={`${listPath}/${application._id}`} className="font-semibold text-blue-700 hover:underline">Review</Link></td></tr>)}</tbody></table></div>
-      <Pagination basePath={listPath} page={page} limit={20} total={result.total} params={{ status: validStatus }} />
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Applicant</th><th className="px-4 py-3">Role / interest</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Submitted</th><th className="px-4 py-3"></th></tr></thead><tbody className="divide-y divide-slate-100">{items.length === 0 ? <tr><td colSpan={5} className="px-4 py-14 text-center text-slate-500">No applications in this view.</td></tr> : items.map((application) => <tr key={application._id} className="hover:bg-blue-50/30"><td className="px-4 py-4"><p className="font-semibold text-slate-900">{itemId === 'speakers' ? (application as SpeakerApplication).fullName : (application as SponsorApplication | AdminPartnerApplication).companyName}</p><p className="text-xs text-slate-500">{application.email}</p></td><td className="px-4 py-4 text-slate-600">{(itemId === 'sponsors' ? (application as SponsorApplication).sponsorType : itemId === 'partners' ? (application as AdminPartnerApplication).partnershipType || (application as AdminPartnerApplication).partnerType : (application as SpeakerApplication).topicTitle) || '—'}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">{application.status}</span></td><td className="px-4 py-4 text-slate-500">{formatEventDate(application.createdAt, event.timezone)}</td><td className="px-4 py-4 text-right"><Link href={`${listPath}/${application._id}`} className="font-semibold text-blue-700 hover:underline">Review</Link></td></tr>)}</tbody></table></div>
+      <Pagination basePath={listPath} page={page} limit={20} total={result.total} params={{ status: validStatus, scope: scopeValue }} />
+    </div>;
+  }
+  if (section === 'schedule') {
+    if (!/^[a-f0-9]{24}$/i.test(itemId)) notFound();
+    let item: ScheduleItem;
+    try { item = await ticketsApiGet<ScheduleItem>(`/admin/schedule/${itemId}`); }
+    catch (error) { unstable_rethrow(error); notFound(); }
+    if (item.eventSlug !== event.slug) notFound();
+    const zone = event.timezone || 'Africa/Lagos';
+    const start = isoToZonedWallTime(item.startsAt, zone);
+    const listPath = eventConsoleHref(eventId, 'schedule');
+    return <div className="space-y-6">
+      <Link href={listPath} className="text-sm font-medium text-stone-500 hover:text-stone-900">← Schedule</Link>
+      <SectionHeader eyebrow="Program / Schedule" title="Edit schedule item" description={item.title} />
+      <ScheduleItemForm eventId={eventId} timezone={zone} cancelHref={listPath} values={{
+        id: item._id, phase: item.phase, type: item.type, title: item.title, description: item.description ?? '',
+        date: start.date, startTime: start.time, endTime: item.endsAt ? isoToZonedWallTime(item.endsAt, zone).time : '',
+        when: item.when ?? '', venue: item.venue ?? '', venueLabel: item.venueLabel ?? '', order: item.order,
+      }} />
+      <DeleteScheduleItemButton eventId={eventId} id={item._id} title={item.title} returnTo={listPath} />
     </div>;
   }
   if (section !== 'registrations' && section !== 'payments' && section !== 'side-events' && section !== 'speakers') notFound();

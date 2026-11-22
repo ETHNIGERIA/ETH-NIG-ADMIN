@@ -9,14 +9,14 @@ const groups = [
   { label: 'Setup', first: 'settings', sections: ['settings', 'tickets', 'fields'], icon: Settings2 },
   { label: 'Attendees', first: 'registrations', sections: ['registrations', 'communications', 'check-in'], icon: UsersRound },
   { label: 'Finance', first: 'payments', sections: ['payments', 'promotions'], icon: CreditCard },
-  { label: 'Program', first: 'programs', sections: ['programs', 'side-events'], icon: Workflow },
+  { label: 'Program', first: 'programs', sections: ['programs', 'side-events', 'schedule', 'ticker'], icon: Workflow },
   { label: 'People', first: 'speakers', sections: ['speakers', 'sponsors', 'applications'], icon: Mic },
 ] as const;
 
 const sectionLabels: Record<string, string> = {
   settings: 'Event settings', tickets: 'Tickets & pricing', fields: 'Registration form',
   registrations: 'Registrations', communications: 'Communications', 'check-in': 'Check-in', payments: 'Payments', promotions: 'Promo codes',
-  programs: 'Program access', 'side-events': 'Side events', speakers: 'Speakers', sponsors: 'Sponsors',
+  programs: 'Program access', 'side-events': 'Side events', schedule: 'Schedule', ticker: 'Homepage ticker', speakers: 'Speakers', sponsors: 'Sponsors',
 };
 
 const peopleTabs = [
@@ -24,6 +24,7 @@ const peopleTabs = [
   { key: 'speaker-applications', label: 'Speaker applications', path: 'applications/speakers' },
   { key: 'sponsors', label: 'Sponsors', path: 'sponsors' },
   { key: 'sponsor-applications', label: 'Sponsor applications', path: 'applications/sponsors' },
+  { key: 'partner-applications', label: 'Partner applications', path: 'applications/partners' },
 ] as const;
 
 export function EventConsoleNav({ eventId }: { eventId: string }) {
@@ -33,7 +34,7 @@ export function EventConsoleNav({ eventId }: { eventId: string }) {
   const activeGroup = groups.find((group) => (group.sections as readonly string[]).includes(section)) ?? groups[0];
   const applicationKind = pathname.slice(base.length).split('/').filter(Boolean)[1];
   const activeTab = section === 'applications'
-    ? applicationKind === 'sponsors' ? 'sponsor-applications' : 'speaker-applications'
+    ? applicationKind === 'sponsors' ? 'sponsor-applications' : applicationKind === 'partners' ? 'partner-applications' : 'speaker-applications'
     : section;
   const tabs = activeGroup.label === 'People'
     ? peopleTabs
