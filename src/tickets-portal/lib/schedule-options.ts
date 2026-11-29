@@ -1,16 +1,18 @@
-/** Keep in sync with SCHEDULE_PHASES / SCHEDULE_TYPES in the backend and PHASES / TYPE_LABELS on the public schedule page. */
-export const SCHEDULE_PHASE_OPTIONS = [
-  { value: 'masterclass', label: 'Master Class' },
-  { value: 'hackathon', label: 'Hackathon' },
-  { value: 'pitchathon', label: 'Pitchathon' },
-  { value: 'summit', label: 'Summit' },
-  { value: 'conference', label: 'Conference, Demo Day & Awards' },
+/** Keep in sync with SCHEDULE_SECTIONS / SCHEDULE_TYPES in the backend and SCHEDULE_SECTIONS / TYPE_LABELS on the public schedule page. */
+export const SCHEDULE_SECTION_OPTIONS = [
+  { value: 'registration', label: 'Registration & Check-in' },
+  { value: 'opening', label: 'Opening Session' },
+  { value: 'main', label: 'Main Programme' },
+  { value: 'breakout', label: 'Breakout Sessions' },
+  { value: 'closing', label: 'Closing Session' },
 ] as const;
 
 export const SCHEDULE_TYPE_OPTIONS = [
   { value: 'keynote', label: 'Keynote' },
-  { value: 'workshop', label: 'Workshop' },
   { value: 'panel', label: 'Panel' },
+  { value: 'workshop', label: 'Workshop' },
+  { value: 'masterclass', label: 'Masterclass' },
+  { value: 'fireside_chat', label: 'Fireside chat' },
   { value: 'networking', label: 'Networking' },
   { value: 'hackathon', label: 'Hackathon' },
   { value: 'pitch', label: 'Pitch' },

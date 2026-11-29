@@ -5,12 +5,12 @@ import { redirect, unstable_rethrow } from 'next/navigation';
 import { ticketsApiDelete, ticketsApiGet, ticketsApiPost, ticketsApiPut } from '@/tickets-portal/lib/tickets-api.server';
 import { revalidateFrontend } from '@/tickets-portal/lib/revalidate-frontend';
 import { zonedWallTimeToIso } from '@/tickets-portal/lib/zoned-time';
-import { SCHEDULE_PHASE_OPTIONS, SCHEDULE_TYPE_OPTIONS } from '@/tickets-portal/lib/schedule-options';
+import { SCHEDULE_SECTION_OPTIONS, SCHEDULE_TYPE_OPTIONS } from '@/tickets-portal/lib/schedule-options';
 import type { AdminEvent } from '@/tickets-portal/types/admin-events';
 import type { ContentActionState, ScheduleItem } from '@/tickets-portal/types/admin-site-content';
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
-const PHASES: readonly string[] = SCHEDULE_PHASE_OPTIONS.map((o) => o.value);
+const SECTIONS: readonly string[] = SCHEDULE_SECTION_OPTIONS.map((o) => o.value);
 const TYPES: readonly string[] = SCHEDULE_TYPE_OPTIONS.map((o) => o.value);
 const listPath = (eventId: string) => `/tickets-command/events-v2/${eventId}/schedule`;
 
@@ -24,12 +24,14 @@ async function mainEvent(eventId: string): Promise<AdminEvent> {
 /** Validates the form and converts event-zone wall times to ISO instants. */
 function readItem(form: FormData, event: AdminEvent) {
   const text = (key: string) => String(form.get(key) ?? '').trim();
-  const phase = text('phase');
+  const section = text('section');
   const type = text('type');
+  const track = text('track');
   const title = text('title');
   const order = Number(text('order') || '0');
-  if (!PHASES.includes(phase)) throw new Error('Choose a phase.');
-  if (!TYPES.includes(type)) throw new Error('Choose a type.');
+  if (!SECTIONS.includes(section)) throw new Error('Choose a section.');
+  if (!TYPES.includes(type)) throw new Error('Choose a session type.');
+  if (track.length > 80) throw new Error('Room or track must be 80 characters or fewer.');
   if (!title || title.length > 160) throw new Error('Enter a title of up to 160 characters.');
   if (!Number.isSafeInteger(order) || order < 0) throw new Error('Order must be a whole number of zero or greater.');
 
@@ -44,7 +46,7 @@ function readItem(form: FormData, event: AdminEvent) {
 
   return {
     eventSlug: event.slug,
-    phase,
+    section,
     type,
     title,
     description: text('description'),
@@ -53,6 +55,7 @@ function readItem(form: FormData, event: AdminEvent) {
     when: text('when'),
     venue: text('venue'),
     venueLabel: text('venueLabel'),
+    track,
     order,
   };
 }

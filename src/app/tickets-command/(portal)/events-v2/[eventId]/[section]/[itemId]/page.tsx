@@ -82,9 +82,9 @@ export default async function EventConsoleItem({ params, searchParams }: {
       <Link href={listPath} className="text-sm font-medium text-stone-500 hover:text-stone-900">← Schedule</Link>
       <SectionHeader eyebrow="Program / Schedule" title="Edit schedule item" description={item.title} />
       <ScheduleItemForm eventId={eventId} timezone={zone} cancelHref={listPath} values={{
-        id: item._id, phase: item.phase, type: item.type, title: item.title, description: item.description ?? '',
+        id: item._id, section: item.section ?? 'main', type: item.type, title: item.title, description: item.description ?? '',
         date: start.date, startTime: start.time, endTime: item.endsAt ? isoToZonedWallTime(item.endsAt, zone).time : '',
-        when: item.when ?? '', venue: item.venue ?? '', venueLabel: item.venueLabel ?? '', order: item.order,
+        when: item.when ?? '', venue: item.venue ?? '', venueLabel: item.venueLabel ?? '', track: item.track ?? '', order: item.order,
       }} />
       <DeleteScheduleItemButton eventId={eventId} id={item._id} title={item.title} returnTo={listPath} />
     </div>;

@@ -29,7 +29,7 @@ import type { AdminSideEvent } from '@/tickets-portal/types/admin-side-events';
 import type { PublicSpeakerPage } from '@/tickets-portal/types/public-speakers';
 import type { AdminPaymentDetail } from '@/tickets-portal/types/admin-payments';
 import { TickerManager } from '@/tickets-portal/components/ticker/TickerManager';
-import { SCHEDULE_PAGE_SIZE, SCHEDULE_PHASE_OPTIONS, SCHEDULE_TYPE_OPTIONS, TICKER_PAGE_SIZE } from '@/tickets-portal/lib/schedule-options';
+import { SCHEDULE_PAGE_SIZE, SCHEDULE_SECTION_OPTIONS, SCHEDULE_TYPE_OPTIONS, TICKER_PAGE_SIZE } from '@/tickets-portal/lib/schedule-options';
 import { formatInZone } from '@/tickets-portal/lib/zoned-time';
 import type { ContentPage, ScheduleItem, TickerItem } from '@/tickets-portal/types/admin-site-content';
 
@@ -205,15 +205,15 @@ export default async function EventConsoleSection({ params, searchParams }: {
     try {
       const data = await ticketsApiGet<ContentPage<ScheduleItem>>(`/admin/schedule${toQuery({ event: event.slug, page, limit: SCHEDULE_PAGE_SIZE })}`);
       redirectIfPastLastPage(sectionPath, page, SCHEDULE_PAGE_SIZE, data.total);
-      const phaseLabel = (value: string) => SCHEDULE_PHASE_OPTIONS.find((o) => o.value === value)?.label ?? value;
+      const sectionLabel = (value?: string) => (value ? SCHEDULE_SECTION_OPTIONS.find((o) => o.value === value)?.label ?? value : 'Not set');
       const typeLabel = (value: string) => SCHEDULE_TYPE_OPTIONS.find((o) => o.value === value)?.label ?? value;
       const notice = created ? 'Item added.' : updated ? 'Item updated.' : deleted ? 'Item deleted.' : '';
       return <div className="space-y-6">
         <SectionHeader eyebrow="Program" title="Schedule" description={`Agenda shown on the public schedule page. Times are in ${event.timezone || 'Africa/Lagos'}. Changes appear immediately.`} action={<Link href={`${sectionPath}/new`} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"><Plus className="h-4 w-4" /> Add item</Link>} />
-        {notice ? <p role="status" className="text-sm font-medium text-emerald-700">{notice}{stale ? ' The public site could not be refreshed instantly and will update within the hour.' : ''}</p> : null}
+        {notice ? <p role="status" className="text-sm font-medium text-emerald-700">{notice}{stale ? ' The public site could not be refreshed instantly and will update within 5 minutes.' : ''}</p> : null}
         <p className="text-sm text-stone-500">{data.total} {data.total === 1 ? 'item' : 'items'}</p>
-        <DataTable head={<><th className={th}>Starts</th><th className={th}>Item</th><th className={th}>Phase</th><th className={th}>Type</th><th className={th}>Order</th><th className={th}></th></>}>
-          {data.items.length === 0 ? <tr><td colSpan={6} className={`${td} py-14 text-center text-stone-500`}>No items yet. The public site shows its built-in agenda until you add some.</td></tr> : data.items.map((item) => <tr key={item._id} className="hover:bg-stone-50/70"><td className={`${td} whitespace-nowrap`}>{item.when || formatInZone(item.startsAt, event.timezone || 'Africa/Lagos')}</td><td className={td}><p className="font-semibold text-stone-900">{item.title}</p>{item.description ? <p className="line-clamp-1 max-w-sm text-xs text-stone-500">{item.description}</p> : null}</td><td className={td}>{phaseLabel(item.phase)}</td><td className={td}>{typeLabel(item.type)}</td><td className={`${td} tabular-nums`}>{item.order}</td><td className={`${td} text-right`}><Link href={`${sectionPath}/${item._id}`} className="font-semibold text-blue-700 hover:underline">Edit</Link></td></tr>)}
+        <DataTable head={<><th className={th}>Starts</th><th className={th}>Item</th><th className={th}>Section</th><th className={th}>Type</th><th className={th}>Order</th><th className={th}></th></>}>
+          {data.items.length === 0 ? <tr><td colSpan={6} className={`${td} py-14 text-center text-stone-500`}>No items yet. The public site shows its built-in agenda until you add some.</td></tr> : data.items.map((item) => <tr key={item._id} className="hover:bg-stone-50/70"><td className={`${td} whitespace-nowrap`}>{item.when || formatInZone(item.startsAt, event.timezone || 'Africa/Lagos')}</td><td className={td}><p className="font-semibold text-stone-900">{item.title}</p>{item.description ? <p className="line-clamp-1 max-w-sm text-xs text-stone-500">{item.description}</p> : null}</td><td className={td}>{sectionLabel(item.section)}{item.track ? <p className="text-xs text-stone-500">{item.track}</p> : null}</td><td className={td}>{typeLabel(item.type)}</td><td className={`${td} tabular-nums`}>{item.order}</td><td className={`${td} text-right`}><Link href={`${sectionPath}/${item._id}`} className="font-semibold text-blue-700 hover:underline">Edit</Link></td></tr>)}
         </DataTable>
         <Pagination basePath={sectionPath} page={page} limit={SCHEDULE_PAGE_SIZE} total={data.total} />
       </div>;

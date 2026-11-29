@@ -3,20 +3,20 @@
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { createScheduleAction, updateScheduleAction } from '@/tickets-portal/actions/schedule';
-import { SCHEDULE_PHASE_OPTIONS, SCHEDULE_TYPE_OPTIONS } from '@/tickets-portal/lib/schedule-options';
+import { SCHEDULE_SECTION_OPTIONS, SCHEDULE_TYPE_OPTIONS } from '@/tickets-portal/lib/schedule-options';
 import { consoleField, consoleLabel } from '@/tickets-portal/components/events-v2/SectionHeader';
 import type { ContentActionState } from '@/tickets-portal/types/admin-site-content';
 
 export type ScheduleFormValues = {
   id?: string;
-  phase: string; type: string; title: string; description: string;
+  section: string; type: string; title: string; description: string;
   date: string; startTime: string; endTime: string;
-  when: string; venue: string; venueLabel: string; order: number;
+  when: string; venue: string; venueLabel: string; track: string; order: number;
 };
 
 export const EMPTY_SCHEDULE_VALUES: ScheduleFormValues = {
-  phase: 'summit', type: 'event', title: '', description: '', date: '', startTime: '09:00', endTime: '',
-  when: '', venue: '', venueLabel: '', order: 0,
+  section: 'main', type: 'event', title: '', description: '', date: '', startTime: '09:00', endTime: '',
+  when: '', venue: '', venueLabel: '', track: '', order: 0,
 };
 
 export function ScheduleItemForm({ eventId, timezone, values, cancelHref }: { eventId: string; timezone: string; values: ScheduleFormValues; cancelHref: string }) {
@@ -28,11 +28,16 @@ export function ScheduleItemForm({ eventId, timezone, values, cancelHref }: { ev
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <div><label className={consoleLabel} htmlFor="sch-phase">Phase</label>
-          <select id="sch-phase" name="phase" defaultValue={values.phase} className={consoleField}>{SCHEDULE_PHASE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
-        <div><label className={consoleLabel} htmlFor="sch-type">Type</label>
-          <select id="sch-type" name="type" defaultValue={values.type} className={consoleField}>{SCHEDULE_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+        <div><label className={consoleLabel} htmlFor="sch-section">Section</label>
+          <select id="sch-section" name="section" defaultValue={values.section} className={consoleField}>{SCHEDULE_SECTION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+          <p className="mt-1.5 text-xs text-stone-500">Where the item appears on the public schedule.</p></div>
+        <div><label className={consoleLabel} htmlFor="sch-type">Session type</label>
+          <select id="sch-type" name="type" defaultValue={values.type} className={consoleField}>{SCHEDULE_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+          <p className="mt-1.5 text-xs text-stone-500">Tells attendees what to expect.</p></div>
       </div>
+      <div><label className={consoleLabel} htmlFor="sch-track">Room or track <span className="font-normal text-stone-400">(optional)</span></label>
+        <input id="sch-track" name="track" maxLength={80} defaultValue={values.track} className={consoleField} placeholder="Room B, or Payments track" />
+        <p className="mt-1.5 text-xs text-stone-500">Shown next to the session type. Useful for breakout sessions so attendees know where to go.</p></div>
 
       <div><label className={consoleLabel} htmlFor="sch-title">Title</label>
         <input id="sch-title" name="title" required maxLength={160} defaultValue={values.title} className={consoleField} /></div>

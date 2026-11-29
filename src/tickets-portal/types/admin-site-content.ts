@@ -3,7 +3,10 @@ export type TickerItem = { _id: string; eventSlug: string; text: string; isActiv
 export type ScheduleItem = {
   _id: string;
   eventSlug: string;
-  phase: string;
+  /** Missing on items saved before sections existed. */
+  section?: string;
+  /** Legacy grouping; no longer edited. */
+  phase?: string;
   type: string;
   title: string;
   description?: string;
@@ -12,6 +15,8 @@ export type ScheduleItem = {
   when?: string;
   venue?: string;
   venueLabel?: string;
+  /** Optional room or track, e.g. for breakout sessions. */
+  track?: string;
   order: number;
 };
 
