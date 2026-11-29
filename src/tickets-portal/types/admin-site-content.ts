@@ -17,6 +17,9 @@ export type ScheduleItem = {
   venueLabel?: string;
   /** Optional room or track, e.g. for breakout sessions. */
   track?: string;
+  /** Optional link shown as a button on the public page (http or https). */
+  linkUrl?: string;
+  linkLabel?: string;
   order: number;
 };
 

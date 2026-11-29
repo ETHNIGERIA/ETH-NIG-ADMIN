@@ -21,17 +21,30 @@ async function mainEvent(eventId: string): Promise<AdminEvent> {
   return event;
 }
 
+function isHttpUrl(value: string) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
 /** Validates the form and converts event-zone wall times to ISO instants. */
 function readItem(form: FormData, event: AdminEvent) {
   const text = (key: string) => String(form.get(key) ?? '').trim();
   const section = text('section');
   const type = text('type');
   const track = text('track');
+  const linkUrl = text('linkUrl');
+  const linkLabel = text('linkLabel');
   const title = text('title');
   const order = Number(text('order') || '0');
   if (!SECTIONS.includes(section)) throw new Error('Choose a section.');
   if (!TYPES.includes(type)) throw new Error('Choose a session type.');
   if (track.length > 80) throw new Error('Room or track must be 80 characters or fewer.');
+  if (linkUrl && !isHttpUrl(linkUrl)) throw new Error('Enter the link as a full web address starting with http:// or https://.');
+  if (linkUrl.length > 500) throw new Error('The link must be 500 characters or fewer.');
+  if (linkLabel.length > 80) throw new Error('The link label must be 80 characters or fewer.');
   if (!title || title.length > 160) throw new Error('Enter a title of up to 160 characters.');
   if (!Number.isSafeInteger(order) || order < 0) throw new Error('Order must be a whole number of zero or greater.');
 
@@ -56,6 +69,8 @@ function readItem(form: FormData, event: AdminEvent) {
     venue: text('venue'),
     venueLabel: text('venueLabel'),
     track,
+    linkUrl,
+    linkLabel,
     order,
   };
 }

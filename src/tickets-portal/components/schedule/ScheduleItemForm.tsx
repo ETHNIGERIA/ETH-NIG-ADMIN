@@ -11,12 +11,12 @@ export type ScheduleFormValues = {
   id?: string;
   section: string; type: string; title: string; description: string;
   date: string; startTime: string; endTime: string;
-  when: string; venue: string; venueLabel: string; track: string; order: number;
+  when: string; venue: string; venueLabel: string; track: string; linkUrl: string; linkLabel: string; order: number;
 };
 
 export const EMPTY_SCHEDULE_VALUES: ScheduleFormValues = {
   section: 'main', type: 'event', title: '', description: '', date: '', startTime: '09:00', endTime: '',
-  when: '', venue: '', venueLabel: '', track: '', order: 0,
+  when: '', venue: '', venueLabel: '', track: '', linkUrl: '', linkLabel: '', order: 0,
 };
 
 export function ScheduleItemForm({ eventId, timezone, values, cancelHref }: { eventId: string; timezone: string; values: ScheduleFormValues; cancelHref: string }) {
@@ -38,6 +38,15 @@ export function ScheduleItemForm({ eventId, timezone, values, cancelHref }: { ev
       <div><label className={consoleLabel} htmlFor="sch-track">Room or track <span className="font-normal text-stone-400">(optional)</span></label>
         <input id="sch-track" name="track" maxLength={80} defaultValue={values.track} className={consoleField} placeholder="Room B, or Payments track" />
         <p className="mt-1.5 text-xs text-stone-500">Shown next to the session type. Useful for breakout sessions so attendees know where to go.</p></div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div><label className={consoleLabel} htmlFor="sch-link">Link <span className="font-normal text-stone-400">(optional)</span></label>
+          <input id="sch-link" name="linkUrl" type="url" maxLength={500} defaultValue={values.linkUrl} className={consoleField} placeholder="https://" />
+          <p className="mt-1.5 text-xs text-stone-500">Shown as a button on this item, for example a registration page.</p></div>
+        <div><label className={consoleLabel} htmlFor="sch-link-label">Link label <span className="font-normal text-stone-400">(optional)</span></label>
+          <input id="sch-link-label" name="linkLabel" maxLength={80} defaultValue={values.linkLabel} className={consoleField} placeholder="Register now" />
+          <p className="mt-1.5 text-xs text-stone-500">Button text. Defaults to “Learn more”.</p></div>
+      </div>
 
       <div><label className={consoleLabel} htmlFor="sch-title">Title</label>
         <input id="sch-title" name="title" required maxLength={160} defaultValue={values.title} className={consoleField} /></div>
