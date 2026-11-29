@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
-import { ticketsApiPost, ticketsApiPut } from '@/tickets-portal/lib/tickets-api.server';
+import { ticketsApiPatch, ticketsApiPost, ticketsApiPut } from '@/tickets-portal/lib/tickets-api.server';
 import { SPEAKER_SHORT_BIO_MAX, SPEAKER_TOPIC_MAX, type PublicSpeaker } from '@/tickets-portal/types/public-speakers';
 
 const LIST_PATH = '/tickets-command/speakers/public';
@@ -15,16 +15,17 @@ function speakerReturnTo(form: FormData) {
 
 export type SpeakerActionState = { error?: string };
 
-function readSpeaker(form: FormData) {
+/** `orderOptional`: a blank order on create means "place last", which the API decides. */
+function readSpeaker(form: FormData, { orderOptional = false } = {}) {
   const text = (key: string) => String(form.get(key) ?? '').trim();
   const name = text('name');
   const eventSlug = text('eventSlug').toLowerCase();
   const orderInput = text('order');
-  const order = Number(orderInput);
+  const order = orderInput === '' && orderOptional ? undefined : Number(orderInput);
 
   if (!name || name.length > 160) throw new Error('Enter a name of up to 160 characters.');
   if (!EVENT_SLUG.test(eventSlug)) throw new Error('Select a valid event.');
-  if (!Number.isSafeInteger(order) || order < 0) throw new Error('Display order must be a whole number of zero or greater.');
+  if (order !== undefined && (!Number.isSafeInteger(order) || order < 0)) throw new Error('Display order must be a whole number of zero or greater.');
   const topic = text('topic');
   const shortBio = text('shortBio');
   if (topic.length > SPEAKER_TOPIC_MAX) throw new Error(`Topic must be ${SPEAKER_TOPIC_MAX} characters or fewer.`);
@@ -62,7 +63,7 @@ function readSpeaker(form: FormData) {
 export async function createPublicSpeakerAction(_state: SpeakerActionState, form: FormData): Promise<SpeakerActionState> {
   let destination = LIST_PATH;
   try {
-    const payload = readSpeaker(form);
+    const payload = readSpeaker(form, { orderOptional: true });
     destination = speakerReturnTo(form);
     await ticketsApiPost<PublicSpeaker>('/admin/public-speakers', payload);
   } catch (error) {
@@ -79,9 +80,11 @@ export async function updatePublicSpeakerAction(_state: SpeakerActionState, form
   if (!OBJECT_ID.test(id)) return { error: 'Invalid speaker.' };
   let destination = LIST_PATH;
   try {
-    const payload = readSpeaker(form);
+    const { order, ...fields } = readSpeaker(form);
+    // The form carries the order it loaded. Sending it back unchanged would undo a reorder saved since.
+    const orderChanged = String(order) !== String(form.get('initialOrder') ?? '');
     destination = speakerReturnTo(form);
-    await ticketsApiPut<PublicSpeaker>(`/admin/public-speakers/${id}`, payload);
+    await ticketsApiPut<PublicSpeaker>(`/admin/public-speakers/${id}`, orderChanged ? { ...fields, order } : fields);
   } catch (error) {
     unstable_rethrow(error);
     return { error: error instanceof Error ? error.message : 'Could not update speaker.' };
@@ -102,5 +105,20 @@ export async function setPublicSpeakerVisibilityAction(id: string, isActive: boo
   }
   revalidatePath(LIST_PATH);
   revalidatePath(`${LIST_PATH}/${id}`);
+  return {};
+}
+
+/** `ids` is every speaker of the event in the new display order; the API rejects a stale list with a 409. */
+export async function reorderPublicSpeakersAction(eventSlug: string, ids: string[]): Promise<SpeakerActionState> {
+  if (!EVENT_SLUG.test(eventSlug)) return { error: 'Select a valid event.' };
+  if (ids.length === 0 || !ids.every((id) => OBJECT_ID.test(id))) return { error: 'Invalid speaker list.' };
+  try {
+    await ticketsApiPatch('/admin/public-speakers/reorder', { eventSlug, ids });
+  } catch (error) {
+    unstable_rethrow(error);
+    return { error: error instanceof Error ? error.message : 'Could not save the order.' };
+  }
+  revalidatePath(LIST_PATH);
+  revalidatePath(`${LIST_PATH}/order`);
   return {};
 }

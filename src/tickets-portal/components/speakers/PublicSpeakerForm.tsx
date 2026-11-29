@@ -88,7 +88,7 @@ export function PublicSpeakerForm({
   const [company, setCompany] = useState(speaker?.company ?? '');
   const currentEvent = speaker?.eventSlug || initialEventSlug;
   const [eventSlug, setEventSlug] = useState(currentEvent);
-  const [order, setOrder] = useState(String(speaker?.order ?? 0));
+  const [order, setOrder] = useState(speaker ? String(speaker.order ?? 0) : '');
   const [isActive, setIsActive] = useState(speaker?.isActive ?? true);
   const [bio, setBio] = useState(speaker?.bio ?? '');
   const [topic, setTopic] = useState(speaker?.topic ?? '');
@@ -100,6 +100,7 @@ export function PublicSpeakerForm({
   return (
     <form action={formAction} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       {speaker ? <input type="hidden" name="id" value={speaker._id} /> : null}
+      {speaker ? <input type="hidden" name="initialOrder" value={speaker.order ?? 0} /> : null}
       {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
       <div className="space-y-6">
         {state.error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{state.error}</div> : null}
@@ -183,8 +184,8 @@ export function PublicSpeakerForm({
             </div>
             <div>
               <label htmlFor="speaker-order" className={labelClass}>Display order</label>
-              <input id="speaker-order" name="order" type="number" min="0" step="1" required value={order} onChange={(event) => setOrder(event.target.value)} className={inputClass} />
-              <p className={hintClass}>Lower numbers appear first. Use distinct numbers for a predictable order.</p>
+              <input id="speaker-order" name="order" type="number" min="0" step="1" required={Boolean(speaker)} placeholder={speaker ? undefined : 'Last'} value={order} onChange={(event) => setOrder(event.target.value)} className={inputClass} />
+              <p className={hintClass}>Lower numbers appear first.{speaker ? '' : ' Leave blank to add this speaker last.'} To reorder a whole event, use Reorder on the speakers list.</p>
             </div>
             <label className="flex cursor-pointer gap-3 rounded-lg border border-stone-200 bg-stone-50 p-3.5">
               <input name="isActive" type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="mt-0.5 h-4 w-4 accent-stone-900" />

@@ -24,3 +24,6 @@ export type PublicSpeakerPage = {
   page: number;
   limit: number;
 };
+
+/** One row of the reorder list: what `GET /admin/public-speakers/ordering` returns. */
+export type SpeakerOrderItem = Pick<PublicSpeaker, '_id' | 'name' | 'title' | 'company' | 'avatarUrl' | 'order' | 'isActive'>;
