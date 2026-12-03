@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BoxFields, BoxOverlay } from './BoxEditor';
+import { CategorySelect } from './CategorySelect';
 import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/components/ui/FormModal';
 import { DETAIL_PLACEHOLDER, type Box } from '@/tickets-portal/types/certificates';
 
@@ -21,6 +22,7 @@ export function TemplateForm() {
   const [preview, setPreview] = useState<string | null>(null);
   const [nameBox, setNameBox] = useState<Box>({ x: 0.15, y: 0.42, width: 0.7, height: 0.12 });
   const [qrBox, setQrBox] = useState<Box>({ x: 0.8, y: 0.72, width: 0.15, height: 0.24 });
+  const [category, setCategory] = useState('');
   const [color, setColor] = useState('#111111');
   const [align, setAlign] = useState<(typeof ALIGNMENTS)[number][0]>('center');
   const [hasSentence, setHasSentence] = useState(false);
@@ -63,6 +65,7 @@ export function TemplateForm() {
     setError(null);
     const body = new FormData();
     body.set('name', String(new FormData(event.currentTarget).get('name') ?? ''));
+    body.set('category', category);
     body.set('image', file);
     body.set('nameBox', JSON.stringify(nameBox));
     body.set('qrBox', JSON.stringify(qrBox));
@@ -90,6 +93,7 @@ export function TemplateForm() {
         <span className={formLabelClass}>Template name</span>
         <input name="name" required maxLength={100} className={formFieldClass} />
       </label>
+      <CategorySelect value={category} onChange={setCategory} />
       <label className="block">
         <span className={formLabelClass}>Design (PNG or JPG, up to 3 MB)</span>
         <input type="file" accept="image/png,image/jpeg" onChange={(e) => pick(e.target.files?.[0])} className="text-sm" />

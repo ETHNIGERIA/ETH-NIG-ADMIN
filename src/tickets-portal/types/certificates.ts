@@ -6,6 +6,11 @@ export const CERTIFICATE_CATEGORIES = [
   { value: 'sponsor', label: 'Sponsor Appreciation', organisation: true },
 ] as const;
 
+export type CertificateCategory = (typeof CERTIFICATE_CATEGORIES)[number]['value'];
+
+export const categoryLabel = (value?: string) =>
+  CERTIFICATE_CATEGORIES.find((c) => c.value === value)?.label;
+
 export const DETAIL_PLACEHOLDER = '{detail}';
 
 export type Box = { x: number; y: number; width: number; height: number };
@@ -13,6 +18,8 @@ export type Box = { x: number; y: number; width: number; height: number };
 export type CertificateTemplate = {
   _id: string;
   name: string;
+  /** Absent only on templates saved before templates had a type. */
+  category?: CertificateCategory;
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;

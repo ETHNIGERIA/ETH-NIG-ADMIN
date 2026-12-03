@@ -5,12 +5,14 @@ import { useState, useTransition } from 'react';
 import { issueBatchAction, type BatchState } from '@/tickets-portal/actions/certificates';
 import { EventCombobox } from '@/tickets-portal/components/ui/EventCombobox';
 import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/components/ui/FormModal';
+import { CategorySelect } from './CategorySelect';
 import { parseRecipients } from '@/tickets-portal/lib/parse-recipients';
 import {
   CERTIFICATE_CATEGORIES,
   EMAIL_STATUS_LABELS,
   MAX_BATCH_RECIPIENTS,
   type BatchRow,
+  type CertificateCategory,
   type Recipient,
 } from '@/tickets-portal/types/certificates';
 
@@ -41,8 +43,16 @@ function outcome(result: BatchRow) {
   );
 }
 
-export function BulkForm({ templateId, detailText }: { templateId: string; detailText?: string }) {
-  const [category, setCategory] = useState<string>('attendance');
+export function BulkForm({
+  templateId,
+  templateCategory,
+  detailText,
+}: {
+  templateId: string;
+  templateCategory?: CertificateCategory;
+  detailText?: string;
+}) {
+  const [category, setCategory] = useState<string>(templateCategory ?? '');
   const [edition, setEdition] = useState(NO_EDITION);
   const [rows, setRows] = useState<Row[]>([]);
   const [pasted, setPasted] = useState('');
@@ -140,22 +150,15 @@ export function BulkForm({ templateId, detailText }: { templateId: string; detai
             }}
           />
         </div>
-        <label className="block">
-          <span className={formLabelClass}>Certificate type</span>
-          <select
+        {templateCategory ? null : (
+          <CategorySelect
             value={category}
-            disabled={pending}
-            onChange={(e) => {
-              setCategory(e.target.value);
+            onChange={(next) => {
+              setCategory(next);
               setState({});
             }}
-            className={formFieldClass}
-          >
-            {CERTIFICATE_CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
-            ))}
-          </select>
-        </label>
+          />
+        )}
         <label className="block">
           <span className={formLabelClass}>Paste recipients</span>
           <textarea
@@ -220,7 +223,7 @@ export function BulkForm({ templateId, detailText }: { templateId: string; detai
         <button
           type="button"
           onClick={generate}
-          disabled={pending || !edition.id || !rows.length || tooMany || missing > 0}
+          disabled={pending || !edition.id || !category || !rows.length || tooMany || missing > 0}
           className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
           {pending ? 'Generating…' : sendEmail ? 'Generate and email' : 'Generate'}
