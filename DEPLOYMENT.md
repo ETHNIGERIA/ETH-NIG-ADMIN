@@ -62,3 +62,7 @@ scanner will not start on plain HTTP.
 
 Redeploy the previous build. The new screens disappear, and the API keeps working for
 the older console.
+
+## Certificates
+
+Needs the API release with certificates deployed first. No new environment variables. Only admins who can manage admins can use the pages.
