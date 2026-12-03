@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
-import { ticketsApiPost } from '@/tickets-portal/lib/tickets-api.server';
-import type { BatchRow, Certificate, Recipient } from '@/tickets-portal/types/certificates';
+import { ticketsApiGet, ticketsApiPost } from '@/tickets-portal/lib/tickets-api.server';
+import type { BatchRow, Certificate, Recipient, RecipientPage } from '@/tickets-portal/types/certificates';
 
 export type BatchInput = {
   templateId: string;
@@ -64,6 +64,20 @@ export async function issueBatchAction(input: BatchInput): Promise<BatchState> {
     const message = error instanceof Error ? error.message : 'Could not generate.';
     // A timeout can follow a successful write; repeating reuses what exists.
     return { error: `${message} Generating again is safe: nothing is issued twice.` };
+  }
+}
+
+export async function loadRecipientsAction(
+  source: string,
+  eventId: string,
+  page: number,
+): Promise<{ result?: RecipientPage; error?: string }> {
+  const query = new URLSearchParams({ source, eventId, page: String(page) });
+  try {
+    return { result: await ticketsApiGet<RecipientPage>(`/admin/certificates/recipients?${query}`) };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { error: error instanceof Error ? error.message : 'Could not load the list.' };
   }
 }
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { issueBatchAction, type BatchState } from '@/tickets-portal/actions/certificates';
+import { issueBatchAction, loadRecipientsAction, type BatchState } from '@/tickets-portal/actions/certificates';
 import { EventCombobox } from '@/tickets-portal/components/ui/EventCombobox';
 import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/components/ui/FormModal';
 import { CategorySelect } from './CategorySelect';
@@ -11,6 +11,7 @@ import {
   CERTIFICATE_CATEGORIES,
   EMAIL_STATUS_LABELS,
   MAX_BATCH_RECIPIENTS,
+  RECIPIENT_SOURCES,
   type BatchRow,
   type CertificateCategory,
   type Recipient,
@@ -21,7 +22,9 @@ const MAX_FILE_BYTES = 200 * 1024;
 const secondary = 'rounded-md border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-900';
 const cellClass = 'w-full rounded-md border px-2 py-1.5 text-[14px] text-stone-900';
 
-type Row = Recipient & { key: string };
+type Row = Recipient & { key: string; note?: string; sourced?: boolean };
+/** The page of a source the list came from; null for a typed or pasted list. */
+type Loaded = { page: number; limit: number; total: number } | null;
 
 // A counter, not crypto.randomUUID, which is missing outside HTTPS and localhost.
 let lastKey = 0;
@@ -59,6 +62,7 @@ export function BulkForm({
   const [sendEmail, setSendEmail] = useState(false);
   const [state, setState] = useState<BatchState>({});
   const [inputError, setInputError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<Loaded>(null);
   const [pending, startTransition] = useTransition();
 
   const organisation = CERTIFICATE_CATEGORIES.find((c) => c.value === category)?.organisation;
@@ -67,11 +71,45 @@ export function BulkForm({
     (row) => !row.name.trim() || (needsEmail && !row.email.trim()) || (detailText && !row.detail.trim()),
   ).length;
   const tooMany = rows.length > MAX_BATCH_RECIPIENTS;
+  const source = RECIPIENT_SOURCES[category];
 
   /** Results describe the list as submitted, so any change clears them. */
   function change(next: Row[]) {
     setRows(next);
     setState({});
+  }
+
+  /** A loaded list belongs to one event and type; drop it when either changes. */
+  function dropLoaded() {
+    if (loaded) {
+      // Rows typed or pasted by hand stay.
+      setRows((current) => current.filter((row) => !row.sourced));
+      setLoaded(null);
+    }
+    setState({});
+  }
+
+  function load(page: number) {
+    if (!source) return;
+    if (rows.length && !window.confirm('Replace the current list? Your edits to it will be lost.')) return;
+    setInputError(null);
+    startTransition(async () => {
+      try {
+        const { result, error } = await loadRecipientsAction(source.source, edition.id, page);
+        if (!result) return setInputError(error ?? 'Could not load the list.');
+        change(
+          result.items.map(({ alreadyIssued, ...recipient }) => ({
+            ...toRow(recipient),
+            sourced: true,
+            note: alreadyIssued ? 'Already has a certificate: generating will not issue another.' : undefined,
+          })),
+        );
+        setLoaded({ page: result.page, limit: result.limit, total: result.total });
+      } catch (error) {
+        console.error('[certificate recipients]', error);
+        setInputError('Could not load the list. Try again.');
+      }
+    });
   }
 
   function add(text: string) {
@@ -126,7 +164,7 @@ export function BulkForm({
         aria-label={`${label}, row ${index + 1}`}
         aria-invalid={required && !row[key].trim()}
         disabled={pending}
-        onChange={(e) => change(rows.map((r) => (r.key === row.key ? { ...r, [key]: e.target.value } : r)))}
+        onChange={(e) => change(rows.map((r) => (r.key === row.key ? { ...r, [key]: e.target.value, note: undefined } : r)))}
         className={`${cellClass} ${required && !row[key].trim() ? 'border-red-400 bg-red-50' : 'border-stone-200'}`}
       />
     </label>
@@ -145,8 +183,8 @@ export function BulkForm({
             emptyOption={NO_EDITION}
             optionLabel={(option) => option.name}
             onSelectionChange={(next) => {
+              if (next.id !== edition.id) dropLoaded();
               setEdition(next);
-              setState({});
             }}
           />
         </div>
@@ -155,10 +193,31 @@ export function BulkForm({
             value={category}
             onChange={(next) => {
               setCategory(next);
-              setState({});
+              dropLoaded();
             }}
           />
         )}
+        {source ? (
+          <div>
+            <button type="button" onClick={() => load(1)} disabled={!edition.id || pending} className={`${secondary} disabled:opacity-50`}>
+              Load this event’s {source.noun}
+            </button>
+            <p role="status" className={formHintClass}>
+              {!edition.id
+                ? 'Choose an edition first.'
+                : loaded
+                  ? loaded.total
+                    ? `Loaded ${(loaded.page - 1) * loaded.limit + 1}–${Math.min(loaded.page * loaded.limit, loaded.total)} of ${loaded.total} ${source.noun}. Check and edit them below.`
+                    : `This event has no active ${source.noun}.`
+                  : 'Or paste, upload or type a list below.'}
+            </p>
+            {loaded && loaded.page * loaded.limit < loaded.total ? (
+              <button type="button" onClick={() => load(loaded.page + 1)} disabled={pending} className={`${secondary} mt-2`}>
+                Load the next page
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <label className="block">
           <span className={formLabelClass}>Paste recipients</span>
           <textarea
@@ -196,7 +255,11 @@ export function BulkForm({
                   Remove
                 </button>
               </div>
-              {state.rows?.[index] ? <p className="mt-2 break-words text-[13px]">{outcome(state.rows[index])}</p> : null}
+              {state.rows?.[index] ? (
+                <p className="mt-2 break-words text-[13px]">{outcome(state.rows[index])}</p>
+              ) : row.note ? (
+                <p className="mt-2 text-[13px] text-amber-800">{row.note}</p>
+              ) : null}
             </li>
           ))}
         </ol>
