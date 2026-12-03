@@ -5,7 +5,7 @@ import { startTransition, useActionState, useState } from 'react';
 import { issueCertificateAction, type IssueState } from '@/tickets-portal/actions/certificates';
 import { EventCombobox } from '@/tickets-portal/components/ui/EventCombobox';
 import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/components/ui/FormModal';
-import { CERTIFICATE_CATEGORIES } from '@/tickets-portal/types/certificates';
+import { CERTIFICATE_CATEGORIES, DETAIL_PLACEHOLDER } from '@/tickets-portal/types/certificates';
 
 const NO_EDITION = { id: '', name: 'Choose an edition' };
 
@@ -13,6 +13,8 @@ export function IssueForm({ templateId, detailText }: { templateId: string; deta
   const [state, action, pending] = useActionState<IssueState, FormData>(issueCertificateAction, {});
   // Controlled, so a rejected submission keeps what was typed.
   const [values, setValues] = useState({ category: 'attendance', recipientName: '', recipientEmail: '', detail: '' });
+  // The result belongs to what was submitted; hide it once that changes.
+  const [edited, setEdited] = useState(false);
   const field = (name: keyof typeof values) => ({
     name,
     value: values[name],
@@ -28,9 +30,11 @@ export function IssueForm({ templateId, detailText }: { templateId: string; deta
       // Not `action=`: React would reset the fields after every submission.
       onSubmit={(event) => {
         event.preventDefault();
+        setEdited(false);
         const data = new FormData(event.currentTarget);
         startTransition(() => action(data));
       }}
+      onChange={() => setEdited(true)}
       className="space-y-5"
     >
       <input type="hidden" name="templateId" value={templateId} />
@@ -67,16 +71,16 @@ export function IssueForm({ templateId, detailText }: { templateId: string; deta
         <input {...field('detail')} required={Boolean(detailText)} maxLength={300} />
         <p className={formHintClass}>
           {detailText
-            ? `Printed as “${detailText.replace('{detail}', () => values.detail || '…')}” and shown on the public verification page.`
+            ? `Printed as “${detailText.replace(DETAIL_PLACEHOLDER, () => values.detail || '…')}” and shown on the public verification page.`
             : 'Shown on the public verification page.'}
         </p>
       </label>
 
       {state.error ? <p role="alert" className="text-sm text-red-700">{state.error}</p> : null}
-      {state.existing ? (
+      {state.existing && !edited ? (
         <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-medium">
-            Nothing new was issued. This recipient already has a {state.existing.status} certificate of this type for this edition, named “{state.existing.recipientName}”.
+            Nothing new was issued. This recipient already has a {state.existing.status} certificate of this type for this edition, named “{state.existing.recipientName}”{state.existing.detail ? `, for “${state.existing.detail}”` : ''}.
           </p>
           <Link href={`/tickets-command/certificates/${state.existing.certificateId}`} className="mt-2 inline-block underline">
             Open certificate {state.existing.certificateId}

@@ -7,7 +7,20 @@ import type { Certificate } from '@/tickets-portal/types/certificates';
 
 const download = 'rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900';
 
-export default async function CertificatePage({ params }: { params: Promise<{ certificateId: string }> }) {
+const DOWNLOAD_ERRORS: Record<string, string> = {
+  '403': 'You do not have permission to download this file.',
+  '409': 'The text does not fit this template, so the PDF cannot be made.',
+  '503': 'The file could not be made right now. Try again.',
+};
+
+export default async function CertificatePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ certificateId: string }>;
+  searchParams: Promise<{ downloadFailed?: string }>;
+}) {
+  const { downloadFailed } = await searchParams;
   const { certificateId } = await params;
   let certificate: Certificate;
   try {
@@ -46,6 +59,11 @@ export default async function CertificatePage({ params }: { params: Promise<{ ce
         ))}
       </dl>
       <p className="select-all break-all rounded-md bg-stone-100 px-3 py-2 text-sm">{certificate.verifyUrl}</p>
+      {downloadFailed ? (
+        <p role="alert" className="text-sm text-red-700">
+          {DOWNLOAD_ERRORS[downloadFailed] ?? 'The download failed. Try again.'}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-3">
         <CopyLinkButton url={certificate.verifyUrl} />
         <a href={`${files}/pdf`} className={download}>Download PDF</a>

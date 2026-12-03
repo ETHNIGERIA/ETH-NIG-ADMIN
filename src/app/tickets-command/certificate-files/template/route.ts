@@ -7,32 +7,53 @@ const MAX_REQUEST_BYTES = 3 * 1024 * 1024 + 64 * 1024; // image limit plus form 
 const fail = (error: string, status: number) =>
   NextResponse.json({ error }, { status });
 
+/** Reads the body, stopping at the limit; Content-Length can be absent or wrong. */
+async function readLimited(req: NextRequest) {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_REQUEST_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
 /** Forwards the template upload with the admin's token; the API authorises it. */
 export async function POST(req: NextRequest) {
   const token = req.cookies.get(TICKETS_SESSION_COOKIE)?.value;
   if (!token) return fail('Your session has ended. Sign in again.', 401);
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_REQUEST_BYTES)
-    return fail('The image must be 3 MB or smaller.', 413);
   try {
+    const body = await readLimited(req);
+    if (!body) return fail('The image must be 3 MB or smaller.', 413);
     const response = await fetch(
       `${getTicketsApiBaseUrl()}/admin/certificate-templates`,
       {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: await req.formData(),
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': req.headers.get('content-type') ?? '',
+        },
+        body,
         cache: 'no-store',
         signal: AbortSignal.timeout(30_000),
       },
     );
-    const body = await response.json().catch(() => ({}));
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const message = body?.error?.message ?? body?.message;
+      const message = result?.error?.message ?? result?.message;
       return fail(
         Array.isArray(message) ? message.join(', ') : message || 'Upload failed.',
         response.status,
       );
     }
-    return NextResponse.json({ id: body?.data?._id }, { status: 201 });
+    return NextResponse.json({ id: result?.data?._id }, { status: 201 });
   } catch (error) {
     console.error('[certificate template upload]', error);
     return fail('Could not reach the tickets API. Check the template list before retrying.', 502);

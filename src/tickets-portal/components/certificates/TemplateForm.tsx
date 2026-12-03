@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BoxFields, BoxOverlay } from './BoxEditor';
 import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/components/ui/FormModal';
-import type { Box } from '@/tickets-portal/types/certificates';
+import { DETAIL_PLACEHOLDER, type Box } from '@/tickets-portal/types/certificates';
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const SAMPLE_NAME = 'Oluwadamilare Adebayo-Okonkwo';
-const DETAIL_PLACEHOLDER = '{detail}';
 const DEFAULT_SENTENCE = `In appreciation of your contribution to ${DETAIL_PLACEHOLDER}.`;
 const SAMPLE_DETAIL = 'the session title';
 const ALIGNMENTS = [

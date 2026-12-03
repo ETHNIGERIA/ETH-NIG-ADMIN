@@ -6,6 +6,8 @@ export const CERTIFICATE_CATEGORIES = [
   { value: 'sponsor', label: 'Sponsor Appreciation', organisation: true },
 ] as const;
 
+export const DETAIL_PLACEHOLDER = '{detail}';
+
 export type Box = { x: number; y: number; width: number; height: number };
 
 export type CertificateTemplate = {
