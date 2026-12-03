@@ -33,9 +33,14 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
           <h1 className="text-[28px] font-semibold tracking-tight text-stone-900">Certificates</h1>
           <p className="text-[15px] text-stone-500">Choose a template to issue a certificate.</p>
         </header>
-        <Link href={`${BASE}/templates/new`} className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white">
-          New template
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`${BASE}/issued`} className="rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900">
+            Issued certificates
+          </Link>
+          <Link href={`${BASE}/templates/new`} className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white">
+            New template
+          </Link>
+        </div>
       </div>
       {result.items.length === 0 ? (
         <p className="rounded-lg border border-stone-200 bg-white px-6 py-12 text-center text-stone-500">
@@ -49,9 +54,14 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
               <img src={template.imageUrl} alt="" className="aspect-[4/3] w-full bg-stone-100 object-contain" />
               <div className="flex items-center justify-between gap-3 p-3">
                 <p className="min-w-0 truncate text-[14px] font-medium text-stone-900">{template.name}</p>
-                <Link href={`${BASE}/issue?template=${template._id}`} className="shrink-0 text-sm underline">
-                  Issue
-                </Link>
+                <div className="flex shrink-0 gap-3 text-sm">
+                  <Link href={`${BASE}/issue?template=${template._id}`} className="underline">
+                    Issue one
+                  </Link>
+                  <Link href={`${BASE}/bulk?template=${template._id}`} className="underline">
+                    Bulk
+                  </Link>
+                </div>
               </div>
             </li>
           ))}

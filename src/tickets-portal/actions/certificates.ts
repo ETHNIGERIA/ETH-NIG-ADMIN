@@ -2,7 +2,17 @@
 
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { ticketsApiPost } from '@/tickets-portal/lib/tickets-api.server';
-import type { Certificate } from '@/tickets-portal/types/certificates';
+import type { BatchRow, Certificate, Recipient } from '@/tickets-portal/types/certificates';
+
+export type BatchInput = {
+  templateId: string;
+  eventId: string;
+  category: string;
+  sendEmail: boolean;
+  recipients: Recipient[];
+};
+
+export type BatchState = { rows?: BatchRow[]; error?: string };
 
 export type IssueState = {
   error?: string;
@@ -35,4 +45,23 @@ export async function issueCertificateAction(
     return { error: error instanceof Error ? error.message : 'Could not issue the certificate.' };
   }
   redirect(`/tickets-command/certificates/${certificateId}`);
+}
+
+export async function issueBatchAction(input: BatchInput): Promise<BatchState> {
+  try {
+    const { rows } = await ticketsApiPost<{ rows: BatchRow[] }>('/admin/certificates/batch', {
+      ...input,
+      recipients: input.recipients.map(({ name, email, detail }) => ({
+        name,
+        email: email.trim() || undefined,
+        detail: detail.trim() || undefined,
+      })),
+    });
+    return { rows };
+  } catch (error) {
+    unstable_rethrow(error);
+    const message = error instanceof Error ? error.message : 'Could not generate.';
+    // A timeout can follow a successful write; repeating reuses what exists.
+    return { error: `${message} Generating again is safe: nothing is issued twice.` };
+  }
 }

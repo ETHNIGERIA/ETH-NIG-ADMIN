@@ -38,3 +38,31 @@ export type Certificate = {
   status: 'valid' | 'revoked';
   verifyUrl: string;
 };
+
+/** Mirrors the API's limit: a longer list is rejected, never cut short. */
+export const MAX_BATCH_RECIPIENTS = 200;
+
+export type EmailStatus = 'queued' | 'preparing' | 'sending' | 'sent' | 'failed' | 'unknown' | 'cancelled';
+
+export const EMAIL_STATUS_LABELS: Record<EmailStatus, string> = {
+  queued: 'Email queued',
+  preparing: 'Email sending',
+  sending: 'Email sending',
+  sent: 'Email sent',
+  failed: 'Email failed',
+  unknown: 'Email unconfirmed: check the mail provider',
+  cancelled: 'Email cancelled',
+};
+
+export type Recipient = { name: string; email: string; detail: string };
+
+export type BatchRow =
+  | { status: 'created' | 'existing'; certificate: Certificate; emailStatus?: EmailStatus }
+  | { status: 'invalid' | 'duplicate'; reason: string };
+
+export type IssuedCertificatePage = {
+  items: (Certificate & { emailStatus?: EmailStatus })[];
+  total: number;
+  page: number;
+  limit: number;
+};
