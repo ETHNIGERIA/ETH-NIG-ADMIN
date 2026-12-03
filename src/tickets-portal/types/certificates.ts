@@ -14,6 +14,8 @@ export type CertificateTemplate = {
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;
+  /** Present when the design prints a sentence using the session or contribution. */
+  detailText?: string;
 };
 
 export type CertificateTemplatePage = {

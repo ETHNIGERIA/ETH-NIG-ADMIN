@@ -9,7 +9,7 @@ import { CERTIFICATE_CATEGORIES } from '@/tickets-portal/types/certificates';
 
 const NO_EDITION = { id: '', name: 'Choose an edition' };
 
-export function IssueForm({ templateId }: { templateId: string }) {
+export function IssueForm({ templateId, detailText }: { templateId: string; detailText?: string }) {
   const [state, action, pending] = useActionState<IssueState, FormData>(issueCertificateAction, {});
   // Controlled, so a rejected submission keeps what was typed.
   const [values, setValues] = useState({ category: 'attendance', recipientName: '', recipientEmail: '', detail: '' });
@@ -63,9 +63,13 @@ export function IssueForm({ templateId }: { templateId: string }) {
         <p className={formHintClass}>Used to avoid issuing twice. Never shown publicly.</p>
       </label>
       <label className="block">
-        <span className={formLabelClass}>Session title or contribution (optional)</span>
-        <input {...field('detail')} maxLength={300} />
-        <p className={formHintClass}>Shown on the public verification page.</p>
+        <span className={formLabelClass}>Session title or contribution{detailText ? '' : ' (optional)'}</span>
+        <input {...field('detail')} required={Boolean(detailText)} maxLength={300} />
+        <p className={formHintClass}>
+          {detailText
+            ? `Printed as “${detailText.replace('{detail}', () => values.detail || '…')}” and shown on the public verification page.`
+            : 'Shown on the public verification page.'}
+        </p>
       </label>
 
       {state.error ? <p role="alert" className="text-sm text-red-700">{state.error}</p> : null}

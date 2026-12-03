@@ -29,7 +29,7 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
         <h1 className="text-[28px] font-semibold tracking-tight text-stone-900">Issue certificate</h1>
         <p className="text-[15px] text-stone-500">Template: {template.name}</p>
       </header>
-      <IssueForm templateId={template._id} />
+      <IssueForm templateId={template._id} detailText={template.detailText} />
     </div>
   );
 }
