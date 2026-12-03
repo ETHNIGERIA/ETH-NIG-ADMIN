@@ -8,11 +8,15 @@ import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/
 import { CategorySelect } from './CategorySelect';
 import { parseRecipients } from '@/tickets-portal/lib/parse-recipients';
 import {
+  ATTENDEE_CHECK_IN,
+  ATTENDEE_PAYMENT,
   CERTIFICATE_CATEGORIES,
+  DEFAULT_ATTENDEE_FILTERS,
   EMAIL_STATUS_LABELS,
   MAX_BATCH_RECIPIENTS,
   RECIPIENT_SOURCES,
   type BatchRow,
+  type AttendeeFilters,
   type CertificateCategory,
   type Recipient,
 } from '@/tickets-portal/types/certificates';
@@ -63,6 +67,7 @@ export function BulkForm({
   const [state, setState] = useState<BatchState>({});
   const [inputError, setInputError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<Loaded>(null);
+  const [filters, setFilters] = useState(DEFAULT_ATTENDEE_FILTERS);
   const [pending, startTransition] = useTransition();
 
   const organisation = CERTIFICATE_CATEGORIES.find((c) => c.value === category)?.organisation;
@@ -72,6 +77,7 @@ export function BulkForm({
   ).length;
   const tooMany = rows.length > MAX_BATCH_RECIPIENTS;
   const source = RECIPIENT_SOURCES[category];
+  const attendees = source?.source === 'attendees';
 
   /** Results describe the list as submitted, so any change clears them. */
   function change(next: Row[]) {
@@ -79,7 +85,7 @@ export function BulkForm({
     setState({});
   }
 
-  /** A loaded list belongs to one event and type; drop it when either changes. */
+  /** A loaded list belongs to one event, type and filter; drop it when any changes. */
   function dropLoaded() {
     if (loaded) {
       // Rows typed or pasted by hand stay.
@@ -95,16 +101,18 @@ export function BulkForm({
     setInputError(null);
     startTransition(async () => {
       try {
-        const { result, error } = await loadRecipientsAction(source.source, edition.id, page);
+        const { result, error } = await loadRecipientsAction(source.source, edition.id, page, filters);
         if (!result) return setInputError(error ?? 'Could not load the list.');
         change(
-          result.items.map(({ alreadyIssued, unassigned, ...recipient }) => ({
+          result.items.map(({ alreadyIssued, unassigned, tickets, ...recipient }) => ({
             ...toRow(recipient),
             sourced: true,
             note:
               [
                 alreadyIssued ? 'Already has a certificate: generating will not issue another.' : '',
                 unassigned ? 'Not tied to any event: remove it if it was not part of this one.' : '',
+                tickets ? `${tickets} tickets under this email: names of other ticket holders are not recorded.` : '',
+                recipient.name ? '' : 'No name was recorded: type one, or remove the row.',
               ]
                 .filter(Boolean)
                 .join(' ') || undefined,
@@ -160,6 +168,24 @@ export function BulkForm({
     });
   }
 
+  const filterSelect = (key: keyof AttendeeFilters, label: string, options: { value: string; label: string }[]) => (
+    <label className="block min-w-0">
+      <span className={formLabelClass}>{label}</span>
+      <select
+        value={filters[key]}
+        onChange={(e) => {
+          setFilters({ ...filters, [key]: e.target.value });
+          dropLoaded();
+        }}
+        className={formFieldClass}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
+    </label>
+  );
+
   const count = (status: BatchRow['status']) => state.rows?.filter((r) => r.status === status).length ?? 0;
   const input = (row: Row, index: number, key: keyof Recipient, label: string, required: boolean) => (
     <label className="block min-w-0">
@@ -205,6 +231,12 @@ export function BulkForm({
         )}
         {source ? (
           <div>
+            {attendees ? (
+              <div className="mb-3 grid gap-3 sm:grid-cols-2">
+                {filterSelect('checkIn', 'Attendance', ATTENDEE_CHECK_IN)}
+                {filterSelect('payment', 'Payment', ATTENDEE_PAYMENT)}
+              </div>
+            ) : null}
             <button type="button" onClick={() => load(1)} disabled={!edition.id || pending} className={`${secondary} disabled:opacity-50`}>
               Load this event’s {source.noun}
             </button>
@@ -214,7 +246,9 @@ export function BulkForm({
                 : loaded
                   ? loaded.total
                     ? `Loaded ${(loaded.page - 1) * loaded.limit + 1}–${Math.min(loaded.page * loaded.limit, loaded.total)} of ${loaded.total} ${source.noun}. Check and edit them below.`
-                    : `This event has no active ${source.noun}.`
+                    : attendees
+                      ? 'No confirmed attendees match these filters.'
+                      : `This event has no active ${source.noun}.`
                   : 'Or paste, upload or type a list below.'}
             </p>
             {loaded && loaded.page * loaded.limit < loaded.total ? (

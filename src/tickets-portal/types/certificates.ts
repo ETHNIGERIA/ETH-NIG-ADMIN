@@ -78,14 +78,28 @@ export type IssuedCertificatePage = {
 
 /** Where a bulk list can be loaded from, by certificate type. */
 export const RECIPIENT_SOURCES: Partial<Record<string, { source: string; noun: string }>> = {
+  attendance: { source: 'attendees', noun: 'attendees' },
   speaker: { source: 'speakers', noun: 'speakers' },
   partner: { source: 'partners', noun: 'partners' },
   sponsor: { source: 'sponsors', noun: 'sponsors' },
 };
 
+export const ATTENDEE_CHECK_IN = [
+  { value: 'all', label: 'All confirmed' },
+  { value: 'checked-in', label: 'Checked in only' },
+];
+export const ATTENDEE_PAYMENT = [
+  { value: 'all', label: 'Paid and free' },
+  { value: 'paid', label: 'Paid only' },
+  { value: 'free', label: 'Free only' },
+];
+export const DEFAULT_ATTENDEE_FILTERS = { checkIn: 'all', payment: 'all' };
+export type AttendeeFilters = typeof DEFAULT_ATTENDEE_FILTERS;
+
 export type RecipientPage = {
   /** `unassigned`: tied to no event, so the public site shows it under all. */
-  items: (Recipient & { alreadyIssued: boolean; unassigned?: boolean })[];
+  /** `tickets`: set when more than one was bought under this email. */
+  items: (Recipient & { alreadyIssued: boolean; unassigned?: boolean; tickets?: number })[];
   total: number;
   page: number;
   limit: number;

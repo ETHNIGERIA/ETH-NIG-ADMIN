@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { ticketsApiGet, ticketsApiPost } from '@/tickets-portal/lib/tickets-api.server';
-import type { BatchRow, Certificate, Recipient, RecipientPage } from '@/tickets-portal/types/certificates';
+import type { AttendeeFilters, BatchRow, Certificate, Recipient, RecipientPage } from '@/tickets-portal/types/certificates';
 
 export type BatchInput = {
   templateId: string;
@@ -71,10 +71,14 @@ export async function loadRecipientsAction(
   source: string,
   eventId: string,
   page: number,
+  filters: AttendeeFilters,
 ): Promise<{ result?: RecipientPage; error?: string }> {
-  const query = new URLSearchParams({ source, eventId, page: String(page) });
+  // Attendees have their own route, the only one that takes filters.
+  const attendees = source === 'attendees';
+  const query = new URLSearchParams({ eventId, page: String(page), ...(attendees ? filters : { source }) });
+  const path = `/admin/certificates/recipients${attendees ? '/attendees' : ''}`;
   try {
-    return { result: await ticketsApiGet<RecipientPage>(`/admin/certificates/recipients?${query}`) };
+    return { result: await ticketsApiGet<RecipientPage>(`${path}?${query}`) };
   } catch (error) {
     unstable_rethrow(error);
     return { error: error instanceof Error ? error.message : 'Could not load the list.' };
