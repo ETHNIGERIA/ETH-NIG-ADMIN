@@ -30,11 +30,20 @@ function parseTable(text: string): string[][] {
   return rows.filter((cells) => cells.some((value) => value.trim()));
 }
 
-/** Columns: name, email, session or contribution. A header row is optional. */
+const COLUMNS = ['name', 'email', 'detail'];
+
+/** Columns: name, email, detail (session or contribution). A header row is optional. */
 export function parseRecipients(text: string): Recipient[] {
   const rows = parseTable(text.replace(/^\uFEFF/, ''));
   const first = rows[0]?.map((value) => value.trim().toLowerCase()) ?? [];
-  const header = first.includes('name') && !first.some((value) => value.includes('@'));
+  const header =
+    (first.includes('name') || first.includes('email')) && !first.some((value) => value.includes('@'));
+  if (header) {
+    const unknown = first.filter((value) => value && !COLUMNS.includes(value));
+    // Dropping a column would issue certificates without it, and they cannot be edited.
+    if (unknown.length || !first.includes('name'))
+      throw new Error(`The header must use only these column names: ${COLUMNS.join(', ')}.`);
+  }
   const column = (key: string, fallback: number) => (header ? first.indexOf(key) : fallback);
   const [name, email, detail] = [column('name', 0), column('email', 1), column('detail', 2)];
   return rows.slice(header ? 1 : 0).map((cells) => ({

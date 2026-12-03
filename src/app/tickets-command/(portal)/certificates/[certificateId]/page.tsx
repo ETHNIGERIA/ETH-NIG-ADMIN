@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import { CopyLinkButton } from '@/tickets-portal/components/certificates/CopyLinkButton';
+import { EmailButton } from '@/tickets-portal/components/certificates/EmailButton';
 import { TicketsLoadError } from '@/tickets-portal/components/TicketsLoadError';
 import { ticketsApiGet } from '@/tickets-portal/lib/tickets-api.server';
-import type { Certificate } from '@/tickets-portal/types/certificates';
+import { EMAIL_STATUS_LABELS, type Certificate } from '@/tickets-portal/types/certificates';
 
 const download = 'rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900';
 
@@ -44,6 +45,12 @@ export default async function CertificatePage({
     ['Issued', new Intl.DateTimeFormat('en-NG', { dateStyle: 'long', timeZone: 'Africa/Lagos' }).format(new Date(certificate.issuedAt))],
     ['Status', certificate.status === 'valid' ? 'Valid' : 'Revoked'],
     ['Certificate ID', certificate.certificateId],
+    [
+      'Email delivery',
+      certificate.emailStatus
+        ? `${EMAIL_STATUS_LABELS[certificate.emailStatus]}${certificate.emailError ? ` (${certificate.emailError})` : ''}`
+        : 'Not requested',
+    ],
   ];
 
   return (
@@ -68,6 +75,9 @@ export default async function CertificatePage({
         <CopyLinkButton url={certificate.verifyUrl} />
         <a href={`${files}/pdf`} className={download}>Download PDF</a>
         <a href={`${files}/qr.png`} className={download}>Download QR PNG</a>
+        {certificate.status === 'valid' && !['queued', 'preparing', 'sending'].includes(certificate.emailStatus ?? '') ? (
+          <EmailButton certificateId={certificate.certificateId} again={Boolean(certificate.emailStatus)} />
+        ) : null}
       </div>
     </div>
   );

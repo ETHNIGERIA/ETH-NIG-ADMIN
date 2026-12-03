@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { ticketsApiPost } from '@/tickets-portal/lib/tickets-api.server';
 import type { BatchRow, Certificate, Recipient } from '@/tickets-portal/types/certificates';
@@ -64,4 +65,15 @@ export async function issueBatchAction(input: BatchInput): Promise<BatchState> {
     // A timeout can follow a successful write; repeating reuses what exists.
     return { error: `${message} Generating again is safe: nothing is issued twice.` };
   }
+}
+
+export async function emailCertificateAction(certificateId: string): Promise<{ error?: string }> {
+  try {
+    await ticketsApiPost(`/admin/certificates/${encodeURIComponent(certificateId)}/email`, {});
+  } catch (error) {
+    unstable_rethrow(error);
+    return { error: error instanceof Error ? error.message : 'Could not queue the email.' };
+  }
+  revalidatePath(`/tickets-command/certificates/${certificateId}`);
+  return {};
 }

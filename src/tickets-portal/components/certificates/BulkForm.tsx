@@ -89,6 +89,11 @@ export function BulkForm({ templateId, detailText }: { templateId: string; detai
   }
 
   function generate() {
+    if (
+      sendEmail &&
+      !window.confirm(`Email certificates to ${rows.length} recipient(s)? Sent email cannot be recalled.`)
+    )
+      return;
     startTransition(async () => {
       try {
         setState(
@@ -119,7 +124,8 @@ export function BulkForm({ templateId, detailText }: { templateId: string; detai
 
   return (
     <div className="space-y-6">
-      <div className="grid max-w-xl gap-4">
+      {/* Disables every control, the edition box included, while a run is in flight. */}
+      <fieldset disabled={pending} className="grid min-w-0 max-w-xl gap-4">
         <div>
           <label htmlFor="edition" className={formLabelClass}>Event edition</label>
           <EventCombobox
@@ -173,7 +179,7 @@ export function BulkForm({ templateId, detailText }: { templateId: string; detai
           </label>
         </div>
         {inputError ? <p role="alert" className="text-sm text-red-700">{inputError}</p> : null}
-      </div>
+      </fieldset>
 
       {rows.length ? (
         <ol className="space-y-2">

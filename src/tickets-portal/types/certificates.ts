@@ -37,6 +37,8 @@ export type Certificate = {
   issuedAt: string;
   status: 'valid' | 'revoked';
   verifyUrl: string;
+  emailStatus?: EmailStatus;
+  emailError?: string;
 };
 
 /** Mirrors the API's limit: a longer list is rejected, never cut short. */
@@ -61,7 +63,7 @@ export type BatchRow =
   | { status: 'invalid' | 'duplicate'; reason: string };
 
 export type IssuedCertificatePage = {
-  items: (Certificate & { emailStatus?: EmailStatus })[];
+  items: Certificate[];
   total: number;
   page: number;
   limit: number;
