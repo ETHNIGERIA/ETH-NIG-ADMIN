@@ -98,10 +98,16 @@ export function BulkForm({
         const { result, error } = await loadRecipientsAction(source.source, edition.id, page);
         if (!result) return setInputError(error ?? 'Could not load the list.');
         change(
-          result.items.map(({ alreadyIssued, ...recipient }) => ({
+          result.items.map(({ alreadyIssued, unassigned, ...recipient }) => ({
             ...toRow(recipient),
             sourced: true,
-            note: alreadyIssued ? 'Already has a certificate: generating will not issue another.' : undefined,
+            note:
+              [
+                alreadyIssued ? 'Already has a certificate: generating will not issue another.' : '',
+                unassigned ? 'Not tied to any event: remove it if it was not part of this one.' : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined,
           })),
         );
         setLoaded({ page: result.page, limit: result.limit, total: result.total });

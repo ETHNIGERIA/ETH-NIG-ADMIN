@@ -79,10 +79,13 @@ export type IssuedCertificatePage = {
 /** Where a bulk list can be loaded from, by certificate type. */
 export const RECIPIENT_SOURCES: Partial<Record<string, { source: string; noun: string }>> = {
   speaker: { source: 'speakers', noun: 'speakers' },
+  partner: { source: 'partners', noun: 'partners' },
+  sponsor: { source: 'sponsors', noun: 'sponsors' },
 };
 
 export type RecipientPage = {
-  items: (Recipient & { alreadyIssued: boolean })[];
+  /** `unassigned`: tied to no event, so the public site shows it under all. */
+  items: (Recipient & { alreadyIssued: boolean; unassigned?: boolean })[];
   total: number;
   page: number;
   limit: number;
