@@ -1,0 +1,36 @@
+export const CERTIFICATE_CATEGORIES = [
+  { value: 'attendance', label: 'Attendance', organisation: false },
+  { value: 'speaker', label: 'Speaker Recognition', organisation: false },
+  { value: 'contributor', label: 'Contributor Recognition', organisation: false },
+  { value: 'partner', label: 'Partner Appreciation', organisation: true },
+  { value: 'sponsor', label: 'Sponsor Appreciation', organisation: true },
+] as const;
+
+export type Box = { x: number; y: number; width: number; height: number };
+
+export type CertificateTemplate = {
+  _id: string;
+  name: string;
+  imageUrl: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type CertificateTemplatePage = {
+  items: CertificateTemplate[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export type Certificate = {
+  certificateId: string;
+  recipientName: string;
+  recipientEmail?: string;
+  categoryLabel: string;
+  editionName: string;
+  detail?: string;
+  issuedAt: string;
+  status: 'valid' | 'revoked';
+  verifyUrl: string;
+};

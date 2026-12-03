@@ -1,0 +1,56 @@
+import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
+import { CopyLinkButton } from '@/tickets-portal/components/certificates/CopyLinkButton';
+import { TicketsLoadError } from '@/tickets-portal/components/TicketsLoadError';
+import { ticketsApiGet } from '@/tickets-portal/lib/tickets-api.server';
+import type { Certificate } from '@/tickets-portal/types/certificates';
+
+const download = 'rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900';
+
+export default async function CertificatePage({ params }: { params: Promise<{ certificateId: string }> }) {
+  const { certificateId } = await params;
+  let certificate: Certificate;
+  try {
+    certificate = await ticketsApiGet<Certificate>(`/admin/certificates/${encodeURIComponent(certificateId)}`);
+  } catch (error) {
+    unstable_rethrow(error);
+    return (
+      <TicketsLoadError
+        title="Could not load the certificate"
+        message={error instanceof Error ? error.message : 'Try again.'}
+      />
+    );
+  }
+  const files = `/tickets-command/certificate-files/${certificate.certificateId}`;
+  const rows = [
+    ['Recipient', certificate.recipientName],
+    ['Email', certificate.recipientEmail ?? '—'],
+    ['Type', certificate.categoryLabel],
+    ['Edition', certificate.editionName],
+    ['Session or contribution', certificate.detail ?? '—'],
+    ['Issued', new Intl.DateTimeFormat('en-NG', { dateStyle: 'long', timeZone: 'Africa/Lagos' }).format(new Date(certificate.issuedAt))],
+    ['Status', certificate.status === 'valid' ? 'Valid' : 'Revoked'],
+    ['Certificate ID', certificate.certificateId],
+  ];
+
+  return (
+    <div className="max-w-2xl space-y-6">
+      <Link href="/tickets-command/certificates" className="text-sm underline">Back to certificates</Link>
+      <h1 className="text-[28px] font-semibold tracking-tight text-stone-900">Certificate</h1>
+      <dl className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid gap-1 px-4 py-3 sm:grid-cols-3">
+            <dt className="text-[13px] text-stone-500">{label}</dt>
+            <dd className="break-words text-[14px] text-stone-900 sm:col-span-2">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="select-all break-all rounded-md bg-stone-100 px-3 py-2 text-sm">{certificate.verifyUrl}</p>
+      <div className="flex flex-wrap gap-3">
+        <CopyLinkButton url={certificate.verifyUrl} />
+        <a href={`${files}/pdf`} className={download}>Download PDF</a>
+        <a href={`${files}/qr.png`} className={download}>Download QR PNG</a>
+      </div>
+    </div>
+  );
+}
