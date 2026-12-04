@@ -7,6 +7,7 @@ import { normalizeDocumentId } from '@/tickets-portal/lib/mongo-json';
 import { toQuery, redirectIfPastLastPage } from '@/tickets-portal/lib/list-params';
 import { Pagination } from '@/tickets-portal/components/ui/Pagination';
 import { SectionHeader, consoleCard } from '@/tickets-portal/components/events-v2/SectionHeader';
+import { RegistrationsExport } from '@/tickets-portal/components/events-v2/RegistrationsExport';
 import { EventSettings } from '@/tickets-portal/components/events-v2/EventSettings';
 import { EventTiersSection } from '@/tickets-portal/components/events/EventTiersSection';
 import { FormFieldsManager } from '@/tickets-portal/components/events/FormFieldsManager';
@@ -55,10 +56,10 @@ async function loadTiers(eventId: string) {
 
 export default async function EventConsoleSection({ params, searchParams }: {
   params: Promise<{ eventId: string; section: string }>;
-  searchParams: Promise<{ page?: string; created?: string; updated?: string; deleted?: string; stale?: string }>;
+  searchParams: Promise<{ page?: string; created?: string; updated?: string; deleted?: string; stale?: string; exportFailed?: string }>;
 }) {
   const { eventId, section } = await params;
-  const { page: rawPage, created, updated, deleted, stale } = await searchParams;
+  const { page: rawPage, created, updated, deleted, stale, exportFailed } = await searchParams;
   const parsed = Number.parseInt(rawPage ?? '', 10);
   const page = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
   const event = await loadConsoleEvent(eventId);
@@ -97,6 +98,7 @@ export default async function EventConsoleSection({ params, searchParams }: {
       return <div className="space-y-6">
         <SectionHeader eyebrow="Attendees" title="Registrations" description="Review checkout status and open each registration for tickets, form answers and actions." />
         <p className="text-sm text-stone-500">{data.total} {data.total === 1 ? 'registration' : 'registrations'}</p>
+        <RegistrationsExport eventId={eventId} failed={exportFailed} />
         <DataTable head={<><th className={th}>Attendee</th><th className={th}>Ticket tier</th><th className={th}>Qty</th><th className={th}>Status</th><th className={th}>Total</th><th className={th}></th></>}>
           {data.data.length === 0 ? <tr><td colSpan={6} className={`${td} py-14 text-center text-stone-500`}>No registrations yet.</td></tr> : data.data.map((raw) => {
             const reg = normalizeAdminRegistration(raw);
