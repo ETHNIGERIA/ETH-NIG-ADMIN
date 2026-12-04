@@ -28,10 +28,13 @@ export async function GET(
   const token = req.cookies.get(TICKETS_SESSION_COOKIE)?.value;
   if (!token) return goTo(TICKETS_LOGIN_PATH);
   if (!isObjectId(eventId)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const status = req.nextUrl.searchParams.get('status') || 'all';
+  const query = new URLSearchParams({ status: req.nextUrl.searchParams.get('status') || 'all' });
+  // Left out when it filters nothing, so a plain export needs no newer API.
+  const payment = req.nextUrl.searchParams.get('payment');
+  if (payment && payment !== 'all') query.set('payment', payment);
   try {
     const response = await fetch(
-      `${getTicketsApiBaseUrl()}/admin/events/${eventId}/registrations-export?${new URLSearchParams({ status })}`,
+      `${getTicketsApiBaseUrl()}/admin/events/${eventId}/registrations-export?${query}`,
       {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
