@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { checkInEventTicket } from "@/tickets-portal/actions/check-in";
-type Scanner = {
-  detect: (video: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
-};
+import { createQrDetector } from "./qr-detector";
 export function EventCheckIn({
   eventId,
   days,
@@ -40,7 +38,11 @@ export function EventCheckIn({
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const interval = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Each start or stop begins a new session, so a slow camera start that has
+  // been superseded releases its stream instead of leaving the camera on.
+  const session = useRef(0);
   function stop() {
+    session.current++;
     if (interval.current) clearInterval(interval.current);
     interval.current = null;
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -49,6 +51,7 @@ export function EventCheckIn({
   }
   useEffect(
     () => () => {
+      session.current++;
       if (interval.current) clearInterval(interval.current);
       stream.current?.getTracks().forEach((t) => t.stop());
     },
@@ -57,28 +60,28 @@ export function EventCheckIn({
   async function camera() {
     setError("");
     setMessage("");
+    stop();
+    const current = session.current;
     try {
-      const Detector = (
-        window as unknown as {
-          BarcodeDetector?: new (options: { formats: string[] }) => Scanner;
-        }
-      ).BarcodeDetector;
-      if (!Detector)
-        throw Error(
-          "Camera QR scanning is unavailable in this browser. Enter the printed ticket code below.",
-        );
       if (!navigator.mediaDevices?.getUserMedia)
         throw Error(
           "Camera requires HTTPS and a supported browser. Enter the ticket code below.",
         );
-      stream.current = await navigator.mediaDevices.getUserMedia({
+      const detector = await createQrDetector();
+      if (current !== session.current) return;
+      const opened = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       });
+      if (current !== session.current) {
+        opened.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      stream.current = opened;
       setScanning(true);
       if (!video.current) throw Error("Camera preview unavailable");
       video.current.srcObject = stream.current;
       await video.current.play();
-      const detector = new Detector({ formats: ["qr_code"] });
+      if (current !== session.current) return;
       let detecting = false;
       interval.current = setInterval(() => {
         if (detecting || !video.current) return;
@@ -86,7 +89,7 @@ export function EventCheckIn({
         void detector
           .detect(video.current)
           .then((rows) => {
-            if (rows[0]?.rawValue) {
+            if (current === session.current && rows[0]?.rawValue) {
               setCode(rows[0].rawValue);
               setMessage(
                 "Ticket captured. Review the event day, then confirm admission.",
@@ -100,6 +103,7 @@ export function EventCheckIn({
           });
       }, 350);
     } catch (e) {
+      if (current !== session.current) return;
       stop();
       setError(
         e instanceof Error
