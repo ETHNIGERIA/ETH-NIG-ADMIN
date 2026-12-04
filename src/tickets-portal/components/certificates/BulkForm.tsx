@@ -28,7 +28,7 @@ const cellClass = 'w-full rounded-md border px-2 py-1.5 text-[14px] text-stone-9
 
 type Row = Recipient & { key: string; note?: string; sourced?: boolean };
 /** The page of a source the list came from; null for a typed or pasted list. */
-type Loaded = { page: number; limit: number; total: number } | null;
+type Loaded = { page: number; limit: number; total: number; edited?: boolean } | null;
 
 // A counter, not crypto.randomUUID, which is missing outside HTTPS and localhost.
 let lastKey = 0;
@@ -68,7 +68,11 @@ export function BulkForm({
   const [inputError, setInputError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [filters, setFilters] = useState(DEFAULT_ATTENDEE_FILTERS);
-  const [pending, startTransition] = useTransition();
+  // Remounting the event box puts it back when a change of event is declined.
+  const [pickerKey, setPickerKey] = useState(0);
+  const [loading, startLoading] = useTransition();
+  const [generating, startGenerating] = useTransition();
+  const pending = loading || generating;
 
   const organisation = CERTIFICATE_CATEGORIES.find((c) => c.value === category)?.organisation;
   const needsEmail = !organisation || sendEmail;
@@ -85,21 +89,31 @@ export function BulkForm({
     setState({});
   }
 
-  /** A loaded list belongs to one event, type and filter; drop it when any changes. */
+  /** Remembers that a loaded row was changed or removed, so it is not lost silently. */
+  function touch(row: Row) {
+    if (row.sourced) setLoaded((current) => current && { ...current, edited: true });
+  }
+
+  /**
+   * A loaded list belongs to one event, type and filter; drop it when any changes.
+   * Returns false when the admin keeps their edits, so the change must not happen.
+   */
   function dropLoaded() {
+    if (loaded?.edited && !window.confirm('Discard the loaded list and your edits to it?')) return false;
     if (loaded) {
       // Rows typed or pasted by hand stay.
       setRows((current) => current.filter((row) => !row.sourced));
       setLoaded(null);
     }
     setState({});
+    return true;
   }
 
   function load(page: number) {
     if (!source) return;
     if (rows.length && !window.confirm('Replace the current list? Your edits to it will be lost.')) return;
     setInputError(null);
-    startTransition(async () => {
+    startLoading(async () => {
       try {
         const { result, error } = await loadRecipientsAction(source.source, edition.id, page, filters);
         if (!result) return setInputError(error ?? 'Could not load the list.');
@@ -156,7 +170,7 @@ export function BulkForm({
       !window.confirm(`Email certificates to ${rows.length} recipient(s)? Sent email cannot be recalled.`)
     )
       return;
-    startTransition(async () => {
+    startGenerating(async () => {
       try {
         setState(
           await issueBatchAction({ templateId, eventId: edition.id, category, sendEmail, recipients: rows }),
@@ -174,8 +188,7 @@ export function BulkForm({
       <select
         value={filters[key]}
         onChange={(e) => {
-          setFilters({ ...filters, [key]: e.target.value });
-          dropLoaded();
+          if (dropLoaded()) setFilters({ ...filters, [key]: e.target.value });
         }}
         className={formFieldClass}
       >
@@ -196,7 +209,10 @@ export function BulkForm({
         aria-label={`${label}, row ${index + 1}`}
         aria-invalid={required && !row[key].trim()}
         disabled={pending}
-        onChange={(e) => change(rows.map((r) => (r.key === row.key ? { ...r, [key]: e.target.value, note: undefined } : r)))}
+        onChange={(e) => {
+          touch(row);
+          change(rows.map((r) => (r.key === row.key ? { ...r, [key]: e.target.value, note: undefined } : r)));
+        }}
         className={`${cellClass} ${required && !row[key].trim() ? 'border-red-400 bg-red-50' : 'border-stone-200'}`}
       />
     </label>
@@ -209,13 +225,14 @@ export function BulkForm({
         <div>
           <label htmlFor="edition" className={formLabelClass}>Event edition</label>
           <EventCombobox
+            key={pickerKey}
             name="eventId"
             inputId="edition"
             initial={edition}
             emptyOption={NO_EDITION}
             optionLabel={(option) => option.name}
             onSelectionChange={(next) => {
-              if (next.id !== edition.id) dropLoaded();
+              if (next.id !== edition.id && !dropLoaded()) return setPickerKey((key) => key + 1);
               setEdition(next);
             }}
           />
@@ -224,8 +241,7 @@ export function BulkForm({
           <CategorySelect
             value={category}
             onChange={(next) => {
-              setCategory(next);
-              dropLoaded();
+              if (dropLoaded()) setCategory(next);
             }}
           />
         )}
@@ -291,7 +307,7 @@ export function BulkForm({
                 {input(row, index, 'name', 'Name', true)}
                 {input(row, index, 'email', 'Email', needsEmail)}
                 {input(row, index, 'detail', 'Session or contribution', Boolean(detailText))}
-                <button type="button" onClick={() => change(rows.filter((r) => r.key !== row.key))} disabled={pending} className={secondary} aria-label={`Remove row ${index + 1}`}>
+                <button type="button" onClick={() => { touch(row); change(rows.filter((r) => r.key !== row.key)); }} disabled={pending} className={secondary} aria-label={`Remove row ${index + 1}`}>
                   Remove
                 </button>
               </div>
@@ -329,7 +345,7 @@ export function BulkForm({
           disabled={pending || !edition.id || !category || !rows.length || tooMany || missing > 0}
           className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
-          {pending ? 'Generating…' : sendEmail ? 'Generate and email' : 'Generate'}
+          {generating ? 'Generating…' : sendEmail ? 'Generate and email' : 'Generate'}
         </button>
       </div>
     </div>
