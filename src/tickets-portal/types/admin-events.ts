@@ -14,6 +14,7 @@ export type AdminEvent = {
   timezone?: string;
   whatsappUrl?: string;
   telegramUrl?: string;
+  websiteUrl?: string;
   days?: Array<{ key: string; date: string; label: string; startsAt?: string; endsAt?: string }>;
 };
 

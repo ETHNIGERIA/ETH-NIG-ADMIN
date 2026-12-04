@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { IssueForm } from '@/tickets-portal/components/certificates/IssueForm';
+import { TemplateSummary } from '@/tickets-portal/components/certificates/TemplateSummary';
 import { TicketsLoadError } from '@/tickets-portal/components/TicketsLoadError';
 import { isObjectId } from '@/tickets-portal/lib/is-object-id';
 import { ticketsApiGet } from '@/tickets-portal/lib/tickets-api.server';
@@ -27,9 +28,14 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
       <Link href="/tickets-command/certificates" className="text-sm underline">Back to certificates</Link>
       <header className="space-y-1">
         <h1 className="text-[28px] font-semibold tracking-tight text-stone-900">Issue certificate</h1>
-        <p className="text-[15px] text-stone-500">Template: {template.name}</p>
       </header>
-      <IssueForm templateId={template._id} detailText={template.detailText} />
+      <TemplateSummary template={template} />
+      <IssueForm
+        key={template._id}
+        templateId={template._id}
+        templateCategory={template.category}
+        detailText={template.detailText}
+      />
     </div>
   );
 }

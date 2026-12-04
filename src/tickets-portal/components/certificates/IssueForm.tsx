@@ -5,14 +5,23 @@ import { startTransition, useActionState, useState } from 'react';
 import { issueCertificateAction, type IssueState } from '@/tickets-portal/actions/certificates';
 import { EventCombobox } from '@/tickets-portal/components/ui/EventCombobox';
 import { formFieldClass, formHintClass, formLabelClass } from '@/tickets-portal/components/ui/FormModal';
-import { CERTIFICATE_CATEGORIES, DETAIL_PLACEHOLDER } from '@/tickets-portal/types/certificates';
+import { CategorySelect } from './CategorySelect';
+import { CERTIFICATE_CATEGORIES, DETAIL_PLACEHOLDER, type CertificateCategory } from '@/tickets-portal/types/certificates';
 
 const NO_EDITION = { id: '', name: 'Choose an edition' };
 
-export function IssueForm({ templateId, detailText }: { templateId: string; detailText?: string }) {
+export function IssueForm({
+  templateId,
+  templateCategory,
+  detailText,
+}: {
+  templateId: string;
+  templateCategory?: CertificateCategory;
+  detailText?: string;
+}) {
   const [state, action, pending] = useActionState<IssueState, FormData>(issueCertificateAction, {});
   // Controlled, so a rejected submission keeps what was typed.
-  const [values, setValues] = useState({ category: 'attendance', recipientName: '', recipientEmail: '', detail: '' });
+  const [values, setValues] = useState({ category: templateCategory ?? '', recipientName: '', recipientEmail: '', detail: '' });
   // The result belongs to what was submitted; hide it once that changes.
   const [edited, setEdited] = useState(false);
   const field = (name: keyof typeof values) => ({
@@ -49,14 +58,14 @@ export function IssueForm({ templateId, detailText }: { templateId: string; deta
           onSelectionChange={setEdition}
         />
       </div>
-      <label className="block">
-        <span className={formLabelClass}>Certificate type</span>
-        <select {...field('category')}>
-          {CERTIFICATE_CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>{c.label}</option>
-          ))}
-        </select>
-      </label>
+      {templateCategory ? (
+        <input type="hidden" name="category" value={templateCategory} />
+      ) : (
+        <CategorySelect
+          value={values.category}
+          onChange={(category) => setValues((current) => ({ ...current, category }))}
+        />
+      )}
       <label className="block">
         <span className={formLabelClass}>{organisation ? 'Organisation name' : 'Recipient name'}</span>
         <input {...field('recipientName')} required maxLength={120} />
@@ -87,7 +96,7 @@ export function IssueForm({ templateId, detailText }: { templateId: string; deta
           </Link>
         </div>
       ) : null}
-      <button disabled={pending || !edition.id} className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+      <button disabled={pending || !edition.id || !values.category} className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
         {pending ? 'Issuing…' : 'Issue certificate'}
       </button>
     </form>

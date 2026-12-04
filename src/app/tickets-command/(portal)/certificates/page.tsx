@@ -4,7 +4,7 @@ import { TicketsLoadError } from '@/tickets-portal/components/TicketsLoadError';
 import { Pagination } from '@/tickets-portal/components/ui/Pagination';
 import { ADMIN_PAGE_SIZE, parseListParams, redirectIfPastLastPage } from '@/tickets-portal/lib/list-params';
 import { ticketsApiGet } from '@/tickets-portal/lib/tickets-api.server';
-import type { CertificateTemplatePage } from '@/tickets-portal/types/certificates';
+import { categoryLabel, type CertificateTemplatePage } from '@/tickets-portal/types/certificates';
 
 const BASE = '/tickets-command/certificates';
 
@@ -53,7 +53,10 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
               {/* eslint-disable-next-line @next/next/no-img-element -- stored design, shown as uploaded */}
               <img src={template.imageUrl} alt="" className="aspect-[4/3] w-full bg-stone-100 object-contain" />
               <div className="flex items-center justify-between gap-3 p-3">
-                <p className="min-w-0 truncate text-[14px] font-medium text-stone-900">{template.name}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] font-medium text-stone-900">{template.name}</p>
+                  <p className="truncate text-[12px] text-stone-500">{categoryLabel(template.category) ?? 'No type set'}</p>
+                </div>
                 <div className="flex shrink-0 gap-3 text-sm">
                   <Link href={`${BASE}/issue?template=${template._id}`} className="underline">
                     Issue one

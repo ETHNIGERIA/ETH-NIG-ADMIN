@@ -87,6 +87,13 @@ export function EventSettings({ event }: { event: AdminEvent }) {
             <p className="mt-1.5 text-xs text-stone-500">One origin per line. Used by the ticketing integration.</p>
             <div className="mt-3"><DetailIntegrationHint /></div>
           </div>
+          <div className="border-t border-stone-100 pt-5">
+            <label htmlFor="v2-website" className={consoleLabel}>Event website</label>
+            <input id="v2-website" name="websiteUrl" type="url" defaultValue={event.websiteUrl ?? ''} className={consoleField} placeholder="https://example.com" aria-describedby="v2-website-hint" />
+            <p id="v2-website-hint" className="mt-1.5 text-xs text-stone-500">
+              Ticket, payment and certificate links point here, so the site needs those pages. Enter the site only, with no page path. Leave blank to use the platform default. Links already sent or printed do not change.
+            </p>
+          </div>
           <div className="space-y-3 border-t border-stone-100 pt-5">
             <h4 className="text-sm font-semibold">Event community links</h4>
             <p className="text-xs text-stone-500">Included in confirmed ticket emails and ticket reminders. Leave blank to omit a link.</p>
