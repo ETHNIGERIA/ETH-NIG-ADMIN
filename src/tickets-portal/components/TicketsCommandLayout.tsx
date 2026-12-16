@@ -24,6 +24,7 @@ import {
   Briefcase,
   Rocket,
   Inbox,
+  Mail,
   BadgeDollarSign,
   Mic,
   Award,
@@ -47,6 +48,7 @@ const TICKETS_NAV = [
   { href: '/tickets-command/careers', label: 'Careers', icon: Briefcase },
   { href: '/tickets-command/communities', label: 'Communities', icon: UsersRound },
   { href: '/tickets-command/users', label: 'Users', icon: Users },
+  { href: '/tickets-command/confirmations', label: 'Ticket emails', icon: Mail },
   { href: '/tickets-command/admins', label: 'Admins', icon: Shield },
 ] as const;
 
