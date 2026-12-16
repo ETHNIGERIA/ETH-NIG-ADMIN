@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { checkInEventTicket } from "@/tickets-portal/actions/check-in";
+import {
+  checkInEventTicket,
+  getCheckInCount,
+} from "@/tickets-portal/actions/check-in";
 import { createQrDetector } from "./qr-detector";
 export function EventCheckIn({
   eventId,
@@ -35,6 +38,18 @@ export function EventCheckIn({
   const [message, setMessage] = useState("");
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [admissions, setAdmissions] = useState(0);
+  const [count, setCount] = useState<{ day: string; value: number | null }>();
+  useEffect(() => {
+    let current = true;
+    if (day)
+      void getCheckInCount(eventId, day)
+        .then((value) => current && setCount({ day, value }))
+        .catch(() => current && setCount({ day, value: null }));
+    return () => {
+      current = false;
+    };
+  }, [eventId, day, admissions]);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const interval = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -140,6 +155,10 @@ export function EventCheckIn({
           ))}
         </select>
       </label>
+      <p className="text-sm font-semibold" aria-live="polite">
+        Checked in for this day:{" "}
+        {count?.day !== day ? "…" : (count.value ?? "unavailable")}
+      </p>
       <video
         ref={video}
         playsInline
@@ -168,6 +187,7 @@ export function EventCheckIn({
               else {
                 setMessage(result.message ?? "Ticket admitted");
                 setCode("");
+                setAdmissions((n) => n + 1);
               }
             })
             .catch(() =>
