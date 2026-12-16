@@ -27,6 +27,7 @@ export type AdminSpeakerApplication = {
   role?: string;
   linkedinUrl?: string;
   linkedin?: string;
+  twitterUrl?: string;
   topicTitle?: string;
   topicTrack?: string;
   speakingFormat?: string;

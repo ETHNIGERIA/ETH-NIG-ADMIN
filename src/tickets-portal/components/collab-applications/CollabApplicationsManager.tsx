@@ -304,6 +304,10 @@ function DetailModal({
           <>
             <Field label="Role" value={[speaker.role, speaker.company].filter(Boolean).join(' at ')} />
             <Field
+              label="X (Twitter)"
+              value={speaker.twitterUrl ? <ExternalLink href={speaker.twitterUrl} /> : undefined}
+            />
+            <Field
               label="LinkedIn"
               value={speaker.linkedinUrl ? <ExternalLink href={speaker.linkedinUrl} /> : undefined}
             />

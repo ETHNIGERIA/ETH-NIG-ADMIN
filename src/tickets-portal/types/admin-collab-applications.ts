@@ -25,6 +25,7 @@ export type SponsorApplication = BaseCollabApplication & {
 };
 
 export type SpeakerApplication = BaseCollabApplication & {
+  twitterUrl?: string;
   company?: string;
   role?: string;
   linkedinUrl?: string;
