@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { ticketsApiGet } from '@/tickets-portal/lib/tickets-api.server';
 import { Pagination } from '@/tickets-portal/components/ui/Pagination';
 import type { Paginated } from '@/tickets-portal/types/admin-events';
@@ -39,6 +40,8 @@ export default async function ConfirmationsPage({
       ),
     ]);
   } catch (e) {
+    // An expired session redirects by throwing; let that through.
+    unstable_rethrow(e);
     return (
       <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-5 text-red-900">
         {e instanceof Error ? e.message : 'Could not load ticket emails.'}
@@ -128,10 +131,10 @@ export default async function ConfirmationsPage({
             </tbody>
           </table>
         </div>
-        {stuck.total > LIMIT && (
+        {(stuckPage > 1 || stuck.total > LIMIT) && (
           <nav className="flex gap-4 text-[14px]">
-            {stuckPage > 1 && <a href={`${BASE}?stuck=${stuckPage - 1}`}>Previous</a>}
-            {stuckPage * LIMIT < stuck.total && <a href={`${BASE}?stuck=${stuckPage + 1}`}>Next</a>}
+            {stuckPage > 1 && <a href={`${BASE}?page=${page}&stuck=${stuckPage - 1}`}>Previous</a>}
+            {stuckPage * LIMIT < stuck.total && <a href={`${BASE}?page=${page}&stuck=${stuckPage + 1}`}>Next</a>}
           </nav>
         )}
       </section>

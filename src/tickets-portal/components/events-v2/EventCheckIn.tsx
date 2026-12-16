@@ -11,7 +11,7 @@ export function EventCheckIn({
   timezone,
 }: {
   eventId: string;
-  days: { key: string; label: string; date: string }[];
+  days: { key: string; label: string; date: string; startsAt?: string }[];
   timezone: string;
 }) {
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -28,7 +28,7 @@ export function EventCheckIn({
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
-        }).format(new Date(d.date)) === today,
+        }).format(new Date(d.startsAt ?? d.date)) === today,
     )?.key ??
       days[0]?.key ??
       "",

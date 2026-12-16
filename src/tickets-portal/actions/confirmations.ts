@@ -19,6 +19,8 @@ export async function retryConfirmationAction(
     });
   } catch (error) {
     unstable_rethrow(error);
+    // The job may have changed under us, so show its current state.
+    revalidatePath('/tickets-command/confirmations');
     return { error: error instanceof Error ? error.message : 'Could not retry.' };
   }
   revalidatePath('/tickets-command/confirmations');
